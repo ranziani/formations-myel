@@ -21,9 +21,9 @@ GitHub Pages fonctionne aussi. Si tu préfères cette solution, dépose les fich
 
 ## 3. Utiliser l'application
 
-- Ouvre l'adresse, saisis ton e-mail **ranziani@myel.com** (ou romain@myel.com) et clique sur le lien reçu par mail.
+- Ouvre l'adresse, saisis ton adresse e-mail MYEL et clique sur le lien reçu par mail.
 - Sur téléphone : avec Safari, bouton **Partager → Sur l'écran d'accueil** ; avec Chrome, menu **⋮ → Installer l'application**.
-- **Pascal** (priviere@myel.com) est déjà autorisé : il lui suffit de recevoir l'adresse.
+- Les membres déjà autorisés n'ont qu'à recevoir l'adresse de l'app.
 - Pour ajouter quelqu'un, demande à Claude d'ajouter son adresse aux membres. Toute autre adresse peut se connecter, mais ne voit aucune donnée.
 
 ## Ce que fait l'app
