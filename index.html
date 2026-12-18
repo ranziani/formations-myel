@@ -115,6 +115,30 @@ body.nobill .bill{display:none!important}
 .grid .day .hl{display:block;font-size:10.5px;font-weight:700;color:#dc2626;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .grid .day .vl{display:block;font-size:10.5px;color:#b45309;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .btn.leavebtn{background:color-mix(in srgb,#14b8a6 16%,var(--panel));color:#0f766e;font-weight:600}
+.drawer.wide{width:min(860px,100%)}
+.invoice{border:1px solid var(--line);border-radius:10px;padding:16px;margin:10px 0;background:var(--panel)}
+.invhead{display:flex;justify-content:space-between;gap:12px;margin-bottom:12px}
+.invref{display:flex;justify-content:space-between;font-weight:700;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px 0;margin-bottom:8px}
+.invt{width:100%;border-collapse:collapse}
+.invt th{font-size:12px;color:var(--muted);text-align:left;padding:6px;border-bottom:1px solid var(--line);font-weight:500}
+.invt td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.invt td .muted{font-size:12px;margin-top:2px}
+.invt tr.off td{opacity:.45}
+.invt .num{text-align:right;white-space:nowrap}
+.invtot{display:flex;flex-direction:column;align-items:flex-end;gap:3px;margin-top:10px}
+.invtot .ttc{font-size:16px}
+.warnbox{background:#fff4e5;color:#92400e;border-radius:8px;padding:8px 12px;font-size:13px}
+@media print{ body.printing > *:not(.overlay){display:none!important} body.printing .overlay{position:static;background:none} body.printing .drawer{box-shadow:none;width:100%;height:auto} body.printing .drawer > *:not(.invoice){display:none!important} body.printing .invt input{display:none} body.printing .invt tr.off{display:none} }
+.bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;height:200px;align-items:end;padding-top:6px}
+.barcol{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;cursor:default}
+.barcol .val{font-size:11.5px;color:var(--muted);margin-bottom:3px;min-height:14px;white-space:nowrap}
+.barcol .stack{width:62%;max-width:34px;display:flex;flex-direction:column-reverse;gap:2px;min-height:0}
+.barcol .seg{border-radius:0;min-height:2px}
+.barcol .stack .seg:last-child{border-radius:4px 4px 0 0}
+.barcol .lab{font-size:11.5px;color:var(--muted);margin-top:5px;border-top:1px solid var(--line);width:100%;text-align:center;padding-top:4px}
+.barcol:hover .stack{filter:brightness(1.08)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;margin:-4px 0 10px;color:var(--ink)}
+.legend i,.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .navsep{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 10px 4px}
 .admin-wrap{overflow-x:auto}
 .tbl.admin td{white-space:normal}
@@ -258,6 +282,7 @@ body.nobill .bill{display:none!important}
     <button class="nav on" data-view="planning"><span class="ic">▤</span>Planning</button>
     <button class="nav" data-view="kanban"><span class="ic">▥</span>Kanban</button>
     <button class="nav" data-view="calendar"><span class="ic">▦</span>Calendrier</button>
+    <button class="nav" data-view="dashboard"><span class="ic">📊</span>Tableau de bord</button>
     <button class="nav bill" data-view="billing"><span class="ic">€</span>À facturer<span class="badge hidden" data-badge></span></button>
     <div class="navsep">Listes</div>
     <button class="nav" data-view="courses"><span class="ic">📚</span>Cours</button>
@@ -683,7 +708,8 @@ function renderBilling(){
   const box = $("#content"); box.replaceChildren();
   const list = toBill().filter(matches);
   const sum = list.reduce((s, r) => s + r._amount, 0);
-  box.append(el("p", { class: "muted", text: `Sessions confirmées, terminées et pas encore facturées : ${list.length} · ${euro(sum)}` }));
+  box.append(el("div", { class: "calnav" }, el("p", { class: "muted", style: "margin:0;flex:1", text: `Sessions confirmées, terminées et pas encore facturées : ${list.length} · ${euro(sum)}` }),
+    list.length ? el("button", { class: "btn primary", text: "🧾 Préparer une facture", onclick: openInvoice }) : null));
   if (!list.length){ box.append(el("p", { text: "Tout est facturé. 🎉" })); return; }
   const tb = el("table", { class: "tbl" });
   tb.append(el("thead", {}, el("tr", {}, ["Dates", "Cours", "Intervenant", "Client", "PAX", "Jours", "Tarif/j", "Montant", "N° facture", "Facturé"].map((h, i) => el("th", { class: [4, 5, 6, 7].includes(i) ? "num" : null, text: h })))));
@@ -946,6 +972,127 @@ function weekVac(mon){
 function holEl(r){ return el("span", { class: "holtag" }, el("span", { class: "flag", text: "FÉRIÉ" }), " " + r.title); }
 function vacEl(r){ const o = r._orig || r; return el("span", { class: "vactag" }, "🏖 ", el("b", { text: r.title }), ` · zone ${r.zone} · ` + (r._orig ? `semaine ${r._seg} sur ${r._segs} · vacances ${leaveRange(o)}` : leaveRange(o))); }
 
+/* ---------- préparation de facture ---------- */
+const fmtD = d => `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+function formateur(code){ const n = trainerName(code); if (!n) return code || ""; const p = n.split(" "); return p[0] + (p.length > 1 ? " " + p.slice(1).join(" ").toUpperCase() : ""); }
+const nf2 = n => Number(n).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function invoiceLine(r){
+  const { name, code } = courseParts(r);
+  return { r, design: code ? `${name} (${code})` : name, date: fmtD(r._start), days: Number(r.days) || 0, trainer: formateur(r.trainer), pax: r.pax, pu: r.rate, amount: r._amount };
+}
+function openInvoice(){
+  const all = toBill();
+  const clientsWith = [...new Set(all.map(r => r.client || ""))];
+  const t = today0(); const months = []; for (let i = -3; i <= 1; i++) months.push(new Date(t.getFullYear(), t.getMonth() + i, 1));
+  const st = { client: clientsWith.includes("HPE Formation") ? "HPE Formation" : clientsWith[0] || "", month: new Date(t.getFullYear(), t.getMonth(), 1), picked: new Set() };
+  const ov = el("div", { class: "overlay", onclick: e => { if (e.target === ov) ov.remove(); } });
+  const dr = el("div", { class: "drawer wide" }); ov.append(dr); document.body.append(ov);
+  const draw = () => {
+    const c = clientOf(st.client) || {};
+    const end = new Date(st.month.getFullYear(), st.month.getMonth() + 1, 0);
+    const cand = all.filter(r => (r.client || "") === st.client && r._start <= end);
+    if (!st.init){ cand.forEach(r => st.picked.add(r.id)); st.init = true; }
+    const lines = cand.filter(r => st.picked.has(r.id)).map(invoiceLine);
+    const ht = lines.reduce((s, l) => s + (l.amount || 0), 0), tva = Math.round(ht * 20) / 100;
+    const missing = lines.filter(l => l.pu == null);
+    const po = el("input", { value: st.po ?? c.po ?? "", placeholder: "HPEPO…", oninput: e => { st.po = e.target.value; }, onchange: () => draw() });
+    const inv = el("input", { value: st.inv || "", placeholder: "FC26…", oninput: e => { st.inv = e.target.value; } });
+    const clientSel = el("select", { onchange: e => { st.client = e.target.value; st.init = false; st.picked.clear(); st.po = undefined; draw(); } }, clientsWith.map(x => el("option", { value: x, text: x || "(sans client)" })));
+    clientSel.value = st.client;
+    const monthSel = el("select", { onchange: e => { st.month = months[Number(e.target.value)]; st.init = false; st.picked.clear(); draw(); } }, months.map((m, i) => el("option", { value: i, text: `${MONTHS[m.getMonth()]} ${m.getFullYear()}` })));
+    monthSel.value = months.findIndex(m => m.getTime() === st.month.getTime());
+    const label = `${MONTHS[st.month.getMonth()].toUpperCase()} ${st.month.getFullYear()}`;
+    const sageText = () => [`PO N°: ${po.value.trim()}`, label, ...lines.map(l => [l.design, `Date: ${l.date}`, `Durée: ${l.days} Jours`, `Formateur: ${l.trainer}`, `Participants: ${l.pax ?? ""}`, `Quantité: ${l.days}   P.U. HT: ${l.pu != null ? nf2(l.pu) : "?"}   Montant HT: ${nf2(l.amount || 0)}`].join("\n"))].join("\n\n");
+    const copy = async (txt, msg) => { try { await navigator.clipboard.writeText(txt); toast(msg); } catch { toast("Copie impossible"); } };
+    const preview = el("div", { class: "invoice" },
+      el("div", { class: "invhead" }, el("div", {}, el("b", { text: "MYEL Informatique" }), el("div", { class: "muted", text: "Brouillon à reporter dans Sage" })),
+        el("div", { style: "text-align:right" }, el("b", { text: c.name === "HPE Formation" ? "Hewlett-Packard France SAS" : st.client }), c.sage_code ? el("div", { class: "muted", text: "Client Sage " + c.sage_code }) : null)),
+      el("div", { class: "invref" }, el("div", { text: `PO N°: ${po.value || "—"}` }), el("div", { text: label })),
+      el("table", { class: "invt" }, el("thead", {}, el("tr", {}, ["", "Désignation", "Qté", "P.U. HT", "Montant HT"].map((h, i) => el("th", { class: i >= 2 ? "num" : null, text: h })))),
+        el("tbody", {}, cand.map(r => { const l = invoiceLine(r); const on = st.picked.has(r.id);
+          return el("tr", { class: on ? "" : "off" },
+            el("td", {}, el("input", { type: "checkbox", checked: on || null, onchange: e => { e.target.checked ? st.picked.add(r.id) : st.picked.delete(r.id); draw(); } })),
+            el("td", {}, el("b", { text: l.design }), el("div", { class: "muted" }, `Date: ${l.date} · Durée: ${l.days} Jours · Formateur: ${l.trainer} · Participants: ${l.pax ?? "?"}`)),
+            el("td", { class: "num", text: l.days }), el("td", { class: "num", text: l.pu != null ? nf2(l.pu) : "⚠ ?" }), el("td", { class: "num", text: nf2(l.amount || 0) })); }))),
+      el("div", { class: "invtot" }, el("div", {}, "Total HT ", el("b", { text: nf2(ht) + " €" })), el("div", {}, "TVA 20 % ", el("b", { text: nf2(tva) + " €" })), el("div", { class: "ttc" }, "Total TTC ", el("b", { text: nf2(ht + tva) + " €" }))));
+    dr.replaceChildren(...[
+      el("h3", {}, "🧾 Préparer une facture", el("button", { type: "button", text: "×", onclick: () => ov.remove() })),
+      el("div", { class: "f" }, el("label", {}, "Client", clientSel), el("label", {}, "Mois facturé", monthSel), el("label", {}, "Bon de commande (PO)", po), el("label", {}, "N° de facture Sage", inv)),
+      el("p", { class: "muted", style: "font-size:12.5px", text: `Sessions confirmées, terminées et pas encore facturées jusqu'à fin ${MONTHS[st.month.getMonth()]}. Décoche celles à garder pour plus tard.` }),
+      missing.length ? el("p", { class: "warnbox", text: `⚠ ${missing.length} session(s) sans tarif : saisis un tarif particulier avant de facturer.` }) : null,
+      cand.length ? preview : el("p", { text: "Rien à facturer pour ce client sur cette période. 🎉" }),
+      el("div", { class: "actions" },
+        el("button", { type: "button", class: "btn", text: "📋 Copier pour Sage", onclick: () => copy(sageText(), "Lignes copiées") }),
+        el("button", { type: "button", class: "btn", text: "📋 Total pour Ariba", onclick: () => copy(`PO ${po.value.trim()} · ${nf2(ht)} € HT`, "Total copié") }),
+        el("button", { type: "button", class: "btn", text: "🖨 Imprimer", onclick: () => { document.body.classList.add("printing"); window.print(); setTimeout(() => document.body.classList.remove("printing"), 500); } }),
+        el("span", { class: "sp" }),
+        el("button", { type: "button", class: "btn primary", text: "✓ Marquer comme facturé", onclick: async () => {
+          const no = inv.value.trim(); if (!no){ toast("Saisis le n° de facture Sage"); inv.focus(); return; }
+          if (!lines.length) return;
+          if (!confirm(`Marquer ${lines.length} session(s) comme facturées sur ${no} ?`)) return;
+          try {
+            for (const l of lines){ const row = await api.update(l.r.id, { invoiced: true, invoice_no: no, quote_ref: po.value.trim() || l.r.quote_ref || null }); upsertLocal(row); }
+            if (c.name && po.value.trim() && po.value.trim() !== c.po){ const saved = await api.upsert("clients", { po: po.value.trim() }, "name", c.name); Object.assign(c, saved); }
+            ov.remove(); render(); toast(`Facture ${no} enregistrée`);
+          } catch (err) { toast("Erreur : " + (err.message || err)); }
+        } }))].filter(Boolean));
+  };
+  draw();
+}
+
+/* ---------- tableau de bord ---------- */
+const TR_COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"];
+function renderDashboard(){
+  const box = $("#content"); box.replaceChildren();
+  const years = [...new Set(S.rows.filter(r => r.kind === "session").map(r => r._start.getFullYear()))].sort((a, b) => b - a);
+  if (!S.dashYear) S.dashYear = new Date().getFullYear();
+  const ysel = el("select", { class: "sel", onchange: e => { S.dashYear = Number(e.target.value); render(); } }, years.map(y => el("option", { value: y, text: y })));
+  ysel.value = S.dashYear;
+  const ses = S.rows.filter(r => r.kind === "session" && r._start.getFullYear() === S.dashYear);
+  const conf = ses.filter(r => r.status === "Confirmé");
+  const days = conf.reduce((s, r) => s + (Number(r.days) || 0), 0);
+  const ca = conf.reduce((s, r) => s + r._amount, 0);
+  const billed = conf.filter(r => r.invoiced).reduce((s, r) => s + r._amount, 0);
+  const trainers = [...new Set(conf.map(r => r.trainer || "—"))].sort((a, b) => (a === "—") - (b === "—") || a.localeCompare(b));
+  const color = t => t === "—" ? "#9aa3af" : TR_COLORS[S.trainers.findIndex(x => x.code === t) % TR_COLORS.length] || TR_COLORS[trainers.indexOf(t) % TR_COLORS.length];
+  const stat = (v, l, bill) => el("div", { class: "stat" + (bill ? " bill" : "") }, el("b", { text: v }), el("span", { text: l }));
+  box.append(el("div", { class: "calnav" }, el("h3", { text: "Année" }), ysel),
+    el("div", { class: "stats", style: "padding:0;margin-bottom:16px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))" },
+      stat(conf.length, "sessions confirmées"), stat(days.toLocaleString("fr-FR"), "jours de formation"),
+      stat(euro(ca), "CA confirmé", 1), stat(euro(billed), "déjà facturé", 1), stat(euro(ca - billed), "reste à facturer", 1)));
+  // Jours par mois, empilés par intervenant
+  const byM = Array.from({ length: 12 }, () => ({}));
+  const caM = Array(12).fill(0);
+  conf.forEach(r => { const m = r._start.getMonth(); const t = r.trainer || "—"; byM[m][t] = (byM[m][t] || 0) + (Number(r.days) || 0); caM[m] += r._amount; });
+  const maxD = Math.max(1, ...byM.map(o => Object.values(o).reduce((a, b) => a + b, 0)));
+  const chart = (title, values, render1, legend) => el("div", { class: "panel", style: "max-width:none" }, el("h3", { text: title }), legend || null, el("div", { class: "bars" }, values.map(render1)));
+  const leg = el("div", { class: "legend" }, trainers.map(t => el("span", {}, el("i", { style: `background:${color(t)}` }), t === "—" ? "Non attribué" : `${t} · ${trainerName(t) || t}`)));
+  box.append(chart("Jours de formation confirmés par mois", byM, (o, m) => {
+    const tot = Object.values(o).reduce((a, b) => a + b, 0);
+    const tip = `${MONTHS[m]} : ${tot} j` + (tot ? " — " + trainers.filter(t => o[t]).map(t => `${t} ${o[t]} j`).join(", ") : "");
+    return el("div", { class: "barcol", title: tip }, el("div", { class: "val", text: tot ? tot : "" }),
+      el("div", { class: "stack", style: `height:${(tot / maxD) * 100}%` }, trainers.filter(t => o[t]).map(t => el("div", { class: "seg", style: `flex:${o[t]};background:${color(t)}` }))),
+      el("div", { class: "lab", text: MON3[m] }));
+  }, leg));
+  const maxCA = Math.max(1, ...caM);
+  const caChart = chart("Chiffre d'affaires confirmé par mois", caM, (v, m) => el("div", { class: "barcol", title: `${MONTHS[m]} : ${euro(v)}` },
+    el("div", { class: "val", text: v ? (v >= 1000 ? Math.round(v / 100) / 10 + " k€" : euro(v)) : "" }),
+    el("div", { class: "stack", style: `height:${(v / maxCA) * 100}%` }, v ? el("div", { class: "seg", style: "flex:1;background:var(--brand)" }) : null),
+    el("div", { class: "lab", text: MON3[m] })));
+  caChart.classList.add("bill"); box.append(caChart);
+  // Tableau par intervenant
+  const tb = el("table", { class: "tbl admin", style: "border-left-width:1px" });
+  tb.append(el("thead", {}, el("tr", {}, ["Intervenant", "Sessions confirmées", "Jours", "Annulées", "CA confirmé"].map((h, i) => el("th", { class: (i ? "num" : "") + (i === 4 ? " bill" : ""), text: h })))));
+  const body = el("tbody");
+  trainers.forEach(t => { const mine = conf.filter(r => (r.trainer || "—") === t);
+    body.append(el("tr", {}, el("td", {}, el("i", { class: "dot", style: `background:${color(t)}` }), t === "—" ? "Non attribué" : `${t} · ${trainerName(t) || ""}`),
+      el("td", { class: "num", text: mine.length }), el("td", { class: "num", text: mine.reduce((s, r) => s + (Number(r.days) || 0), 0) }),
+      el("td", { class: "num muted", text: ses.filter(r => (r.trainer || "—") === t && r.status === "Annulé").length }),
+      el("td", { class: "num bill", text: euro(mine.reduce((s, r) => s + r._amount, 0)) }))); });
+  tb.append(body);
+  box.append(el("div", { class: "panel", style: "max-width:none" }, el("h3", { text: "Par intervenant" }), el("div", { class: "admin-wrap" }, tb)));
+}
+
 /* ---------- listes : cours, clients, paramètres ---------- */
 const ADMIN = ["courses", "clients", "settings"];
 function drawer(titleText, buildForm, onSave, onDelete){
@@ -1018,10 +1165,12 @@ function editClient(c){
     f.append(el("div", { class: "full" }, el("div", { style: "font-size:12px;color:var(--muted);margin-bottom:6px", text: "Logo" }),
       el("div", { class: "logoprev" }, prev, el("button", { type: "button", class: "btn", text: "Choisir une image…", onclick: () => file.click() }),
         el("button", { type: "button", class: "btn danger", text: "Retirer", onclick: () => { logo = null; showPrev(); } }), file)));
+    field(f, "Bon de commande (PO) en cours", el("input", { name: "po", value: c?.po || "", placeholder: "ex. HPEPO491806" }));
+    field(f, "Code client Sage", el("input", { name: "sage_code", value: c?.sage_code || "", placeholder: "ex. C0017" }));
     const sn = el("input", { type: "checkbox", name: "show_name", style: "width:auto" }); sn.checked = c ? !!c.show_name : false;
     f.append(el("label", { class: "full" }, "Affichage", el("span", { style: "display:flex;align-items:center;gap:6px;color:var(--ink);font-size:14px;padding:6px 0" }, sn, "Afficher aussi le nom à côté du logo")));
   }, async (fd) => {
-    const row = { name: fd.get("name").trim(), logo, show_name: fd.get("show_name") === "on" };
+    const row = { name: fd.get("name").trim(), logo, show_name: fd.get("show_name") === "on", po: (fd.get("po") || "").trim() || null, sage_code: (fd.get("sage_code") || "").trim() || null };
     if (S.clients.some(x => x.name === row.name && x !== c)){ toast("Ce client existe déjà"); return false; }
     const saved = await api.upsert("clients", row, "name", isNew ? null : c.name);
     if (!isNew && c.name !== row.name){ await api.renameClient(c.name, row.name); S.rows.forEach(r => { if (r.client === c.name) r.client = row.name; }); }
@@ -1077,7 +1226,7 @@ function renderSettings(){
   tb.append(body); p2.append(el("div", { class: "admin-wrap" }, tb));
   // Raccourcis (utile sur téléphone)
   const p3 = el("div", { class: "panel" }, el("h3", { text: "Listes" }), el("div", { class: "swatches" },
-    el("button", { class: "btn", text: "📚 Catalogue des cours", onclick: () => go("courses") }), el("button", { class: "btn", text: "🏢 Clients", onclick: () => go("clients") })));
+    el("button", { class: "btn", text: "📊 Tableau de bord", onclick: () => go("dashboard") }), el("button", { class: "btn", text: "📚 Catalogue des cours", onclick: () => go("courses") }), el("button", { class: "btn", text: "🏢 Clients", onclick: () => go("clients") })));
   box.append(pz, p1, p2, p3);
 }
 function editTrainer(t){
@@ -1099,22 +1248,22 @@ function editTrainer(t){
 function go(view){ S.view = view; render(); $("#content").scrollTop = 0; }
 
 /* ---------- rendu général ---------- */
-const TITLES = { planning: "Planning", kanban: "Kanban", calendar: "Calendrier", billing: "À facturer", courses: "Catalogue des cours", clients: "Clients", settings: "Paramètres" };
+const TITLES = { dashboard: "Tableau de bord", planning: "Planning", kanban: "Kanban", calendar: "Calendrier", billing: "À facturer", courses: "Catalogue des cours", clients: "Clients", settings: "Paramètres" };
 function render(){
   document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === S.view));
   $("#viewTitle").textContent = TITLES[S.view];
-  const adm = ADMIN.includes(S.view);
+  const adm = ADMIN.includes(S.view) || S.view === "dashboard";
   document.querySelectorAll('.tabbar [data-view="settings"]').forEach(b => b.classList.toggle("on", adm));
   $("#period").classList.toggle("hidden", adm || S.view === "calendar" || S.view === "billing");
-  $("#q").classList.toggle("hidden", S.view === "settings");
+  $("#q").classList.toggle("hidden", S.view === "settings" || S.view === "dashboard");
   $("#q").placeholder = S.view === "courses" ? "Rechercher un cours ou un code…" : S.view === "clients" ? "Rechercher un client…" : "Rechercher un cours, un code, un client…";
   $("#addBtn").textContent = S.view === "courses" ? "+ Nouveau cours" : S.view === "clients" ? "+ Nouveau client" : "+ Nouvelle session";
-  $("#addBtn").classList.toggle("hidden", S.view === "settings");
+  $("#addBtn").classList.toggle("hidden", S.view === "settings" || S.view === "dashboard");
   $("#leaveBtn").classList.toggle("hidden", adm);
   $("#fab").classList.toggle("hidden", S.view === "settings");
   $("#filters").classList.toggle("hidden", adm); $("#stats").classList.toggle("hidden", adm);
   if (adm){ document.querySelectorAll("[data-badge]").forEach(b => { const n = toBill().length; b.textContent = n; b.classList.toggle("hidden", !n); });
-    return S.view === "courses" ? renderCourses() : S.view === "clients" ? renderClients() : renderSettings(); }
+    return S.view === "dashboard" ? renderDashboard() : S.view === "courses" ? renderCourses() : S.view === "clients" ? renderClients() : renderSettings(); }
   renderFilters();
   const list = visible();
   renderStats(list);
