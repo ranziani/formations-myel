@@ -92,11 +92,26 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
 .client img{height:15px;width:auto;max-width:70px;object-fit:contain;flex:none}
 @media (prefers-color-scheme: dark){ .client img,.clogo img{background:#fff;border-radius:3px;padding:1px 3px} }
 body.nobill .bill{display:none!important}
-.leave{color:#0f766e;font-style:normal}
+.leave{color:var(--ink);font-style:normal;display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.leave .flag,.holtag .flag{background:#0d9488;color:#fff;font-weight:700;font-size:11px;letter-spacing:.08em;padding:3px 8px;border-radius:5px}
+.holtag .flag{background:#dc2626}
 .leave b{font-weight:600}
-@media (prefers-color-scheme: dark){ .leave{color:#5eead4} }
-.tbl tr.lv td{background:color-mix(in srgb,#14b8a6 9%,var(--panel));font-style:normal}
-.card.lv{border-left:5px solid #14b8a6;border-style:solid;font-style:normal;color:var(--ink);cursor:pointer}
+.tbl tr.lv td{background:color-mix(in srgb,#14b8a6 16%,var(--panel));font-style:normal;color:var(--ink);font-weight:500;border-bottom-color:color-mix(in srgb,#14b8a6 35%,var(--panel))}
+.tbl tr.lv td:first-child{box-shadow:inset 4px 0 0 #0d9488}
+.card.lv{border:1px solid color-mix(in srgb,#14b8a6 45%,var(--panel));border-left:6px solid #0d9488;background:color-mix(in srgb,#14b8a6 12%,var(--panel));font-style:normal;color:var(--ink);cursor:pointer}
+.tbl tr.hol td{background:color-mix(in srgb,#dc2626 10%,var(--panel));color:#b91c1c;font-weight:600;font-style:normal}
+.tbl tr.hol td:first-child{box-shadow:inset 4px 0 0 #dc2626}
+.holtag{display:inline-flex;align-items:center;gap:6px}
+.card.hol{border:1px solid color-mix(in srgb,#dc2626 35%,var(--panel));border-left:6px solid #dc2626;background:color-mix(in srgb,#dc2626 8%,var(--panel));color:#b91c1c;font-weight:600;cursor:default}
+.tbl tr.vac td{background:repeating-linear-gradient(135deg,color-mix(in srgb,#f59e0b 10%,var(--panel)) 0 10px,color-mix(in srgb,#f59e0b 16%,var(--panel)) 10px 20px);color:#92400e;font-style:normal}
+.vactag b{font-weight:600}
+.card.vac{border:1px dashed #f59e0b;background:color-mix(in srgb,#f59e0b 10%,var(--panel));color:#92400e;cursor:default}
+@media (prefers-color-scheme: dark){ .tbl tr.hol td,.card.hol{color:#fca5a5} .tbl tr.vac td,.card.vac{color:#fcd34d} }
+.warn{display:inline-block;margin-left:6px;color:#b45309;font-weight:700;cursor:help}
+.grid .day.hol{background:color-mix(in srgb,#dc2626 8%,var(--panel))}
+.grid .day.vac{background:color-mix(in srgb,#f59e0b 9%,var(--panel))}
+.grid .day .hl{display:block;font-size:10.5px;font-weight:700;color:#dc2626;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid .day .vl{display:block;font-size:10.5px;color:#b45309;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .btn.leavebtn{background:color-mix(in srgb,#14b8a6 16%,var(--panel));color:#0f766e;font-weight:600}
 .navsep{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 10px 4px}
 .admin-wrap{overflow-x:auto}
@@ -289,7 +304,7 @@ const DAYS = ["dim.","lun.","mar.","mer.","jeu.","ven.","sam."];
 // Une couleur par mois (janvier → décembre)
 const MONTH_COLORS = ["#2563eb","#7c3aed","#0d9488","#16a34a","#ca8a04","#ea580c","#65a30d","#db2777","#9333ea","#b45309","#0891b2","#be123c"];
 
-const S = { rows: [], courses: [], trainers: [], clients: [], app: { name: "Formations MYEL", color: "#0b5cab", logo: null }, view: "planning", period: "next", q: "", who: null, st: null,
+const S = { rows: [], extra: [], courses: [], trainers: [], clients: [], app: { name: "Formations MYEL", color: "#0b5cab", logo: null }, view: "planning", period: "next", q: "", who: null, st: null,
             user: null, closed: new Set(), calMonth: null };
 
 /* ---------- utilitaires ---------- */
@@ -413,6 +428,7 @@ const api = {
   },
   async del(table, key, val){ const { error } = await sb.from(table).delete().eq(key, val); if (error) throw error; },
   async renameClient(oldN, newN){ const { error } = await sb.from("sessions").update({ client: newN }).eq("client", oldN); if (error) throw error; },
+  async saveZone(z){ const { error } = await sb.from("members").update({ school_zone: z }).eq("email", S.member.email); if (error) throw error; },
   async me(email){ const { data } = await sb.from("members").select("*").eq("email", email).maybeSingle(); return data; },
   async log(id){ const { data } = await sb.from("session_log").select("at,by_email,action").eq("session_id", id).order("at", { ascending: false }).limit(8); return data || []; },
 };
@@ -443,6 +459,7 @@ function inPeriod(r){
   return r._start.getFullYear() === Number(S.period);
 }
 function matches(r){
+  if (r.kind === "holiday" || r.kind === "vacation") return !S.q && !S.st;
   if (r.kind === "event"){ if (isLeave(r) && S.who) return r.trainer === S.who && !S.st && !S.q; return !S.q && !S.who && !S.st; }
   if (S.who && r.trainer !== S.who) return false;
   if (S.st && (r.status || "Sans statut") !== S.st) return false;
@@ -452,7 +469,7 @@ function matches(r){
   }
   return true;
 }
-const visible = () => S.rows.filter(r => inPeriod(r) && matches(r));
+const visible = () => sortRows([...S.rows.filter(r => !isImportedCal(r)), ...S.extra].filter(r => inPeriod(r) && matches(r)));
 const toBill = () => S.rows.filter(r => r.kind === "session" && r.status === "Confirmé" && !r.invoiced && r._end < today0());
 
 function renderFilters(){
@@ -546,13 +563,15 @@ function renderPlanning(list){
       const mon = mondayOf(r._start).getTime();
       if (mon !== lw){ lw = mon; const fri = new Date(mon); fri.setDate(fri.getDate() + 4);
         body.append(el("tr", { class: "wk" }, el("td", { colspan: 12, text: `Semaine ${isoWeek(r._start)} · ${fmtShort(new Date(mon))} – ${fmtShort(fri)}${mon === thisMon ? " · cette semaine" : ""}` }))); }
+      if (r.kind === "holiday"){ body.append(el("tr", { class: "hol" }, el("td", { text: fmtDay(r._start) }), el("td", { colspan: 11 }, holEl(r)))); continue; }
+      if (r.kind === "vacation"){ body.append(el("tr", { class: "vac" }, el("td", { text: fmtDay(r._start) }), el("td", { colspan: 11 }, vacEl(r)))); continue; }
       if (r.kind === "event"){
         const lv = isLeave(r);
         body.append(el("tr", { class: "row ev" + (lv ? " lv" : ""), onclick: () => openEditor(r) }, el("td", { text: whenText(r) }), el("td", { colspan: 11 }, lv ? leaveEl(r) : r.title)));
         continue;
       }
       body.append(el("tr", { class: "row" + (r._end < t0 ? " past" : ""), onclick: () => openEditor(r) },
-        el("td", { text: whenText(r) }),
+        el("td", {}, whenText(r), warnEl(r)),
         el("td", { class: "title" }, courseEl(r)),
         el("td", { class: "num", text: r.days ?? "" }),
         el("td", {}, pill(r)),
@@ -573,12 +592,14 @@ function renderPlanning(list){
 }
 
 function card(r){
+  if (r.kind === "holiday") return el("div", { class: "card hol" }, holEl(r), el("span", { class: "muted", text: " · " + fmtDay(r._start) }));
+  if (r.kind === "vacation") return el("div", { class: "card vac" }, vacEl(r));
   if (r.kind === "event") return isLeave(r) ? el("div", { class: "card lv", onclick: () => openEditor(r) }, el("div", { class: "l1" }, el("span", { text: whenText(r) })), leaveEl(r))
     : el("div", { class: "card ev", onclick: () => openEditor(r), text: `${whenText(r)} · ${r.title}` });
   const c = el("div", { class: "card" + (r._end < today0() ? " past" : ""), style: `border-left-color:${ST_COLOR[r.status] || "var(--s-none)"}`, onclick: () => openEditor(r),
     draggable: S.view === "kanban" ? "true" : null });
   c.append(
-    el("div", { class: "l1" }, el("span", { text: `${whenText(r)} · ${r.days || "?"} j` }), trainerEl(r.trainer)),
+    el("div", { class: "l1" }, el("span", {}, `${whenText(r)} · ${r.days || "?"} j`, warnEl(r)), trainerEl(r.trainer)),
     el("div", { class: "t" }, courseEl(r, "span")),
     el("div", { class: "l3" }, pill(r),
       locEl(r), r.client ? el("span", { class: "tag" }, clientEl(r.client)) : null,
@@ -621,17 +642,20 @@ function renderCalendar(list){
   const grid = el("div", { class: "grid" });
   ["lun.","mar.","mer.","jeu.","ven.","sam.","dim."].forEach(d => grid.append(el("div", { class: "dh", text: d })));
   const start = mondayOf(m0); const t0 = today0().getTime();
-  const rows = S.rows.filter(matches);
+  const rows = S.rows.filter(r => !isImportedCal(r) && matches(r)); const vacs = S.extra.filter(r => r.kind === "vacation");
   for (let i = 0; i < 42; i++){
     const d = new Date(start); d.setDate(start.getDate() + i);
     if (i >= 35 && d.getMonth() !== m0.getMonth()) break;
     const cell = el("div", { class: "day" + (d.getMonth() !== m0.getMonth() ? " out" : "") + (d.getTime() === t0 ? " today" : "") }, el("span", { class: "d", text: d.getDate() }));
     const isWe = !(d.getDay() % 6);
+    const hn = holidayName(d); const vac = vacs.find(v => d >= v._start && d <= v._end);
+    if (hn){ cell.classList.add("hol"); cell.append(el("span", { class: "hl", title: "Jour férié : " + hn, text: "Férié · " + hn })); }
+    else if (vac){ cell.classList.add("vac"); if (d.getTime() === vac._start.getTime() || d.getDay() === 1 || d.getDate() === 1) cell.append(el("span", { class: "vl", title: `${vac.title} (zone ${vac.zone})`, text: "🏖 " + vac.title })); }
     rows.filter(r => d >= r._start && d <= r._end && !isWe).forEach(r => {
       const lv = isLeave(r);
       cell.append(el("button", { class: "ev2", style: `background:${lv ? "#14b8a6" : r.kind === "event" ? "var(--muted)" : (ST_COLOR[r.status] || "var(--s-none)")}`,
         title: lv ? `Congés · ${trainerName(r.trainer) || r.trainer || r.title}` : courseText(r) + (r.trainer ? " · " + (trainerName(r.trainer) || r.trainer) : ""),
-        text: lv ? `🌴 ${r.trainer || "Congés"}` : (r.trainer ? r.trainer + " · " : "") + (courseParts(r).code || courseParts(r).name), onclick: () => openEditor(r) }));
+        text: lv ? `🌴 Congé ${r.trainer || ""}` : (r.trainer ? r.trainer + " · " : "") + (courseParts(r).code || courseParts(r).name), onclick: () => openEditor(r) }));
     });
     grid.append(cell);
   }
@@ -790,7 +814,9 @@ const isLeave = r => r.kind === "event" && (/^cong/i.test(r.title || "") || (r.t
 function workdaysBetween(a, b){ let n = 0; const d = new Date(a); while (d <= b){ if (d.getDay() % 6) n++; d.setDate(d.getDate() + 1); } return n; }
 function leaveEl(r){
   const who = r.trainer ? (trainerName(r.trainer) || r.trainer) : (r.title || "").replace(/^cong[ée]s?\s*/i, "");
-  return el("span", { class: "leave" }, "🌴 Congés", who ? el("b", { text: " · " + who }) : null, r.notes ? el("span", { class: "muted", text: " · " + r.notes }) : null);
+  const n = Number(r.days) || 1;
+  return el("span", { class: "leave" }, el("span", { class: "flag", text: "🌴 CONGÉ" }), who ? el("b", { text: who }) : null,
+    el("span", { text: `${leaveRange(r)} · ${n} jour${n > 1 ? "s" : ""}` }), r.notes ? el("span", { class: "muted", text: "· " + r.notes }) : null);
 }
 function openLeave(r){
   const isNew = !r;
@@ -823,6 +849,79 @@ function openLeave(r){
     await api.remove(r.id); S.rows = S.rows.filter(x => x.id !== r.id); render(); toast("Congé supprimé"); return true;
   });
 }
+
+/* ---------- jours fériés et vacances scolaires ---------- */
+function easter(y){ const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3),
+  h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+  mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return new Date(y, mo - 1, da); }
+function holidays(y){
+  const e = easter(y), plus = n => { const d = new Date(e); d.setDate(d.getDate() + n); return d; };
+  return [[new Date(y,0,1),"Jour de l'An"],[plus(1),"Lundi de Pâques"],[new Date(y,4,1),"Fête du Travail"],[new Date(y,4,8),"Victoire 1945"],
+    [plus(39),"Ascension"],[plus(50),"Lundi de Pentecôte"],[new Date(y,6,14),"Fête nationale"],[new Date(y,7,15),"Assomption"],
+    [new Date(y,10,1),"Toussaint"],[new Date(y,10,11),"Armistice"],[new Date(y,11,25),"Noël"]];
+}
+const HOL = new Map(); // "aaaa-mm-jj" -> nom
+function holidayName(d){ const y = d.getFullYear(); if (!HOL.has("y" + y)){ HOL.set("y" + y, 1); holidays(y).forEach(([dd, n]) => HOL.set(iso(dd), n)); } return HOL.get(iso(d)) || null; }
+// Vacances scolaires (métropole) : [nom, zones, début (samedi après les cours), reprise des cours]
+const SCHOOL = [
+  ["Vacances de la Toussaint","ABC","2025-10-18","2025-11-03"],["Vacances de Noël","ABC","2025-12-20","2026-01-05"],
+  ["Vacances d'hiver","A","2026-02-07","2026-02-23"],["Vacances d'hiver","B","2026-02-14","2026-03-02"],["Vacances d'hiver","C","2026-02-21","2026-03-09"],
+  ["Vacances de printemps","A","2026-04-04","2026-04-20"],["Vacances de printemps","B","2026-04-11","2026-04-27"],["Vacances de printemps","C","2026-04-18","2026-05-04"],
+  ["Pont de l'Ascension","ABC","2026-05-14","2026-05-18"],["Vacances d'été","ABC","2026-07-04","2026-08-31"],
+  ["Vacances de la Toussaint","ABC","2026-10-17","2026-11-02"],["Vacances de Noël","ABC","2026-12-19","2027-01-04"],
+  ["Vacances d'hiver","A","2027-02-13","2027-03-01"],["Vacances d'hiver","B","2027-02-20","2027-03-08"],["Vacances d'hiver","C","2027-02-06","2027-02-22"],
+  ["Vacances de printemps","A","2027-04-10","2027-04-26"],["Vacances de printemps","B","2027-04-17","2027-05-03"],["Vacances de printemps","C","2027-04-03","2027-04-19"],
+  ["Pont de l'Ascension","ABC","2027-05-06","2027-05-10"],["Vacances d'été","ABC","2027-07-03","2027-09-02"],
+];
+// Complète avec les données officielles (data.education.gouv.fr) pour les années suivantes, en tâche de fond
+async function loadSchoolOnline(){
+  try {
+    const cached = JSON.parse(localStorage.getItem("school-cal") || "null");
+    let rows = cached && Date.now() - cached.t < 7 * 864e5 ? cached.rows : null;
+    if (!rows){
+      const url = "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-calendrier-scolaire/records?limit=100&select=description,zones,start_date,end_date,population&where=" +
+        encodeURIComponent('start_date >= "2027-08-01" and zones in ("Zone A","Zone B","Zone C")') + "&group_by=description,zones,start_date,end_date,population";
+      const res = await fetch(url); if (!res.ok) return; const js = await res.json();
+      const day = s => iso(new Date(new Date(s).getTime() + 12 * 3600e3)); // les dates sont données la veille à 23 h (UTC)
+      rows = (js.results || []).filter(r => r.population !== "Enseignants" && r.end_date).map(r => [r.description, r.zones.replace("Zone ", ""), day(r.start_date), day(r.end_date)]);
+      localStorage.setItem("school-cal", JSON.stringify({ t: Date.now(), rows }));
+    }
+    const known = new Set(SCHOOL.map(s => s[1] + s[2]));
+    rows.forEach(r => { if (!known.has(r[1] + r[2]) && !SCHOOL.some(s => s[2] === r[2] && s[1].includes(r[1]))) SCHOOL.push(r); });
+    buildExtras(); render();
+  } catch {}
+}
+const zone = () => S.member?.school_zone || null;
+function vacationsFor(z){
+  if (!z) return [];
+  const seen = new Set();
+  return SCHOOL.filter(s => s[1].includes(z)).filter(s => { const k = s[2]; if (seen.has(k)) return false; seen.add(k); return true; }).map(s => {
+    const end = parseD(s[3]); end.setDate(end.getDate() - 1);
+    return { id: "vac-" + s[2], kind: "vacation", title: s[0], _start: parseD(s[2]), _end: end, zone: z };
+  });
+}
+// Événements calculés (fériés, vacances) ajoutés au planning
+function buildExtras(){
+  const years = new Set(S.rows.map(r => r._start.getFullYear())); const y0 = new Date().getFullYear(); [y0 - 1, y0, y0 + 1].forEach(y => years.add(y));
+  const ex = [];
+  years.forEach(y => holidays(y).forEach(([d, n]) => { holidayName(d); ex.push({ id: "hol-" + iso(d), kind: "holiday", title: n, _start: d, _end: d }); }));
+  ex.push(...vacationsFor(zone()));
+  S.extra = ex;
+}
+// Lignes importées de Chrono remplacées par le calcul automatique
+const IMPORTED_CAL = /^(f[ée]ri|f[êe]te|l'armistice|lundi de p|vacances|rentr[ée]e scolaire)/i;
+const isImportedCal = r => r.kind === "event" && !isLeave(r) && IMPORTED_CAL.test(r.title || "");
+function warnings(r){
+  if (r.kind !== "session" || r.status === "Annulé") return [];
+  const out = []; const d = new Date(r._start);
+  while (d <= r._end){ const h = d.getDay() % 6 ? holidayName(d) : null; if (h) out.push(`Jour férié le ${fmtDay(d)} (${h})`); d.setDate(d.getDate() + 1); }
+  if (r.trainer){ const lv = S.rows.find(x => isLeave(x) && x.trainer === r.trainer && x._start <= r._end && x._end >= r._start); if (lv) out.push(`${trainerName(r.trainer) || r.trainer} est en congé ${leaveRange(lv)}`); }
+  return out;
+}
+const leaveRange = r => r._end > r._start ? `du ${fmtDay(r._start)} au ${fmtDay(r._end)}` : `le ${fmtDay(r._start)}`;
+function warnEl(r){ const w = warnings(r); return w.length ? el("span", { class: "warn", "data-tip": w.join(" · "), title: w.join("\n"), text: "⚠" }) : null; }
+function holEl(r){ return el("span", { class: "holtag" }, el("span", { class: "flag", text: "FÉRIÉ" }), " " + r.title); }
+function vacEl(r){ return el("span", { class: "vactag" }, "🏖 ", el("b", { text: r.title }), ` · zone ${r.zone} · ${leaveRange(r)}`); }
 
 /* ---------- listes : cours, clients, paramètres ---------- */
 const ADMIN = ["courses", "clients", "settings"];
@@ -934,6 +1033,16 @@ function renderSettings(){
     const nv = { name: name.value.trim() || "Formations MYEL", color: color.value, logo };
     try { await api.saveApp(nv); S.app = nv; applyApp(); toast("Apparence enregistrée"); } catch (err) { toast("Erreur : " + (err.message || err)); } });
   p1.append(f);
+  // Mes préférences
+  const zs = el("select", {}, [["", "Ne pas afficher"], ["A", "Zone A"], ["B", "Zone B"], ["C", "Zone C (Paris, Créteil, Versailles…)"]].map(([v, t]) => el("option", { value: v, text: t })));
+  zs.value = zone() || "";
+  zs.addEventListener("change", async () => {
+    try { await api.saveZone(zs.value || null); S.member = { ...(S.member || {}), school_zone: zs.value || null }; buildExtras(); toast("Préférence enregistrée"); }
+    catch (err) { toast("Erreur : " + (err.message || err)); }
+  });
+  const pz = el("div", { class: "panel" }, el("h3", { text: "Mes préférences" }),
+    el("div", { class: "f" }, el("label", { class: "full" }, "Vacances scolaires affichées dans mon planning", zs)),
+    el("p", { class: "muted", style: "font-size:12.5px;margin:10px 0 0", text: "Ce choix ne concerne que ton compte. Les jours fériés s'affichent toujours, et un ⚠ signale une session prévue un jour férié ou pendant le congé de son intervenant." }));
   // Intervenants
   const p2 = el("div", { class: "panel" }, el("h3", {}, "Intervenants ", el("button", { class: "btn", style: "float:right;padding:5px 10px", text: "+ Ajouter", onclick: () => editTrainer(null) })));
   const cnt = {}; S.rows.forEach(r => { if (r.trainer) cnt[r.trainer] = (cnt[r.trainer] || 0) + 1; });
@@ -946,7 +1055,7 @@ function renderSettings(){
   // Raccourcis (utile sur téléphone)
   const p3 = el("div", { class: "panel" }, el("h3", { text: "Listes" }), el("div", { class: "swatches" },
     el("button", { class: "btn", text: "📚 Catalogue des cours", onclick: () => go("courses") }), el("button", { class: "btn", text: "🏢 Clients", onclick: () => go("clients") })));
-  box.append(p1, p2, p3);
+  box.append(pz, p1, p2, p3);
 }
 function editTrainer(t){
   const isNew = !t;
@@ -997,6 +1106,7 @@ async function loadAll(){
   const [rows, courses, trainers, clients, app, member] = await Promise.all([api.list(), api.courses(), api.trainers(), api.clients(), api.app(), api.me((S.user?.email || "").toLowerCase())]);
   S.member = member; S.billing = !!member?.billing; document.body.classList.toggle("nobill", !S.billing);
   if (!S.billing && S.view === "billing") S.view = "planning";
+  buildExtras(); loadSchoolOnline();
   S.rows = sortRows(rows.map(enrich)); S.courses = courses; S.trainers = trainers; S.clients = clients;
   if (app){ S.app = { ...S.app, ...app }; applyApp(); }
   periodOptions(); render();
@@ -1024,7 +1134,7 @@ async function start(){
   if (window.__TEST_DB__){ // mode test local, sans serveur
     const db = window.__TEST_DB__;
     Object.assign(api, {
-      list: async () => db.sessions.map(r => ({ ...r })), courses: async () => db.courses, trainers: async () => db.trainers, clients: async () => db.clients || [], app: async () => db.app || null, me: async () => db.me || { trainer_code: "RAN", billing: true }, saveApp: async v => { db.app = v; },
+      list: async () => db.sessions.map(r => ({ ...r })), courses: async () => db.courses, trainers: async () => db.trainers, clients: async () => db.clients || [], app: async () => db.app || null, me: async () => db.me || { trainer_code: "RAN", billing: true, school_zone: "C", email: "t" }, saveZone: async () => {}, saveApp: async v => { db.app = v; },
       upsert: async (t, row) => ({ ...row }), del: async () => {}, renameClient: async () => {},
       create: async row => { const r = { ...row, id: crypto.randomUUID(), rate: null }; db.sessions.push(r); return testRate(r); },
       update: async (id, p) => { const r = db.sessions.find(x => x.id === id); Object.assign(r, p); return testRate({ ...r }); },
