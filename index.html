@@ -64,20 +64,31 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
 /* Vue planning (tableau) */
 .group{margin:14px 0 18px}
 .ghead{display:flex;align-items:center;gap:10px;margin:0 0 6px;cursor:pointer;user-select:none}
-.ghead h3{margin:0;font-size:16px;color:var(--brand)}
+.ghead h3{margin:0;font-size:16px;color:var(--mc,var(--brand));text-transform:capitalize}
 .ghead .n{color:var(--muted);font-size:12.5px}
-.ghead .car{transition:transform .15s;color:var(--brand)}
+.ghead .car{transition:transform .15s;color:var(--mc,var(--brand))}
 .group.closed .ghead .car{transform:rotate(-90deg)}
 .group.closed .tbl{display:none}
-.tbl{width:100%;border-collapse:separate;border-spacing:0;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--brand);border-radius:var(--radius);overflow:hidden}
+.tbl{width:100%;border-collapse:separate;border-spacing:0;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--mc,var(--brand));border-radius:var(--radius)}
 .tbl th{font-weight:500;color:var(--muted);font-size:12px;text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 .tbl td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
 .tbl tr:last-child td{border-bottom:0}
 .tbl tr.row:hover td{background:var(--hover)}
 .tbl td.title{white-space:normal;min-width:240px;cursor:pointer}
 .tbl td.title b{font-weight:600}
-.tbl td.title .code{color:var(--muted);font-size:12px;margin-left:4px}
-.tbl tr.wk td{background:var(--bg);color:var(--muted);font-size:12px;font-weight:600;padding:5px 8px}
+.code{color:var(--muted);font-size:12.5px;font-weight:500;margin-left:6px;letter-spacing:.03em;white-space:nowrap}
+.who{display:inline-block;font-weight:600;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--brand2);color:var(--brand);position:relative;cursor:default}
+[data-tip]{position:relative}
+[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:4px 9px;border-radius:6px;font-size:12px;font-weight:500;white-space:nowrap;z-index:20;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.loc{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.loc.dist{background:#e8f1fb;color:#0b5cab}
+.loc.pres{background:#fff1e0;color:#b25e00}
+@media (prefers-color-scheme: dark){ .loc.dist{background:#1d2c40;color:#8cc0f5} .loc.pres{background:#3a2a15;color:#f3b469} }
+.client{display:inline-flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
+.client svg{width:26px;height:13px;flex:none}
+.mmonth{font-size:15px;font-weight:700;color:var(--mc,var(--brand));margin:22px 2px 2px;text-transform:capitalize;display:flex;align-items:center;gap:8px}
+.mmonth::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--mc,var(--brand))}
+.tbl tr.wk td{background:color-mix(in srgb,var(--mc,var(--brand)) 9%,var(--panel));color:var(--muted);font-size:12px;font-weight:600;padding:5px 8px}
 .tbl tr.ev td{color:var(--muted);font-style:italic}
 .tbl tr.past td{opacity:.62}
 .num{text-align:right}
@@ -235,6 +246,8 @@ const ST_COLOR = { "Confirmé":"var(--s-conf)", "Annulé":"var(--s-ann)", "Repor
 const MONTHS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
 const MON3 = ["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
 const DAYS = ["dim.","lun.","mar.","mer.","jeu.","ven.","sam."];
+// Une couleur par mois (janvier → décembre)
+const MONTH_COLORS = ["#2563eb","#7c3aed","#0d9488","#16a34a","#ca8a04","#ea580c","#65a30d","#db2777","#9333ea","#b45309","#0891b2","#be123c"];
 
 const S = { rows: [], courses: [], trainers: [], view: "planning", period: "next", q: "", who: null, st: null,
             user: null, closed: new Set(), calMonth: null };
@@ -263,6 +276,41 @@ function isoWeek(d){ const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), 
 const fmtDay = d => `${DAYS[d.getDay()]} ${d.getDate()} ${MON3[d.getMonth()]}`;
 const fmtShort = d => `${d.getDate()} ${MON3[d.getMonth()]}`;
 const euro = n => (Math.round(n)).toLocaleString("fr-FR") + " €";
+/* ---------- présentation ---------- */
+const CODE_RE = /\b(H[0-9A-Z]{4}S)\b/i;
+function courseParts(r){
+  let name = (r.title || "").trim();
+  const code = (r.code || (name.match(CODE_RE) || [])[1] || "").toUpperCase();
+  if (code){
+    const c = code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    name = name.replace(new RegExp("^\\s*" + c + "\\s*[-–:]\\s*", "i"), "")
+               .replace(new RegExp("\\s*\\(\\s*" + c + "\\s*\\)", "i"), "").replace(/[\s\-–:]+$/, "").trim();
+  }
+  return { name: name || r.title || "", code };
+}
+function courseEl(r, tag = "b"){
+  const { name, code } = courseParts(r);
+  return [el(tag, { text: name }), code ? el("span", { class: "code", text: `(${code})` }) : null];
+}
+const courseText = r => { const { name, code } = courseParts(r); return code ? `${name} (${code})` : name; };
+function trainerName(code){ const k = (code || "").replace(/\s*\?+$/, ""); const t = S.trainers.find(t => t.code === k); return t && t.name ? t.name : null; }
+function trainerEl(code){
+  if (!code) return "";
+  const n = trainerName(code);
+  return el("span", { class: "who", "data-tip": n, title: null, text: code });
+}
+function locKind(v){ if (!v) return null; return /vilt|distan|remote|teams|visio|online|ligne/i.test(v) ? "Distanciel" : "Présentiel"; }
+function locEl(v){
+  const k = locKind(v); if (!k) return "";
+  const detail = k === "Présentiel" && !/^pr[ée]sentiel$/i.test(v) ? v : null;
+  return el("span", { class: "loc " + (k === "Distanciel" ? "dist" : "pres"), "data-tip": detail }, k === "Distanciel" ? "💻" : "📍", k);
+}
+const HPE_SVG = '<svg viewBox="2 6 44 12" aria-hidden="true"><path fill-rule="evenodd" d="M2 6H46V18H2V6ZM5 9H43V15H5V9Z" fill="#01A982"/></svg>';
+function clientEl(v){
+  if (!v) return "";
+  if (/^hpe\b|hewlett/i.test(v)){ const s = el("span", { class: "client", "data-tip": v !== "HPE" ? v : null }); s.innerHTML = HPE_SVG; s.append("HPE"); return s; }
+  return el("span", { text: v });
+}
 function toast(msg){ const t = el("div", { class: "toast", text: msg }); document.body.append(t); setTimeout(() => t.remove(), 2600); }
 
 function enrich(r){
@@ -324,7 +372,7 @@ function matches(r){
   if (S.st && (r.status || "Sans statut") !== S.st) return false;
   if (S.q){
     const q = S.q.toLowerCase();
-    if (!`${r.title} ${r.code || ""} ${r.client || ""} ${r.trainer || ""} ${r.location || ""} ${r.invoice_no || ""} ${r.notes || ""}`.toLowerCase().includes(q)) return false;
+    if (!`${r.title} ${r.code || ""} ${r.client || ""} ${r.trainer || ""} ${trainerName(r.trainer) || ""} ${r.location || ""} ${locKind(r.location) || ""} ${r.invoice_no || ""} ${r.notes || ""}`.toLowerCase().includes(q)) return false;
   }
   return true;
 }
@@ -337,7 +385,7 @@ function renderFilters(){
   const whos = [...new Set(sessions.map(r => r.trainer).filter(Boolean))].sort();
   const chip = (label, on, fn) => box.append(el("button", { class: "chip" + (on ? " on" : ""), onclick: fn, text: label }));
   chip("Tous", !S.who && !S.st, () => { S.who = null; S.st = null; render(); });
-  whos.forEach(w => chip("👤 " + w, S.who === w, () => { S.who = S.who === w ? null : w; render(); }));
+  whos.forEach(w => { chip("👤 " + w, S.who === w, () => { S.who = S.who === w ? null : w; render(); }); const n = trainerName(w); if (n) box.lastChild.title = n; });
   STATUSES.forEach(s => chip(s, S.st === s, () => { S.st = S.st === s ? null : s; render(); }));
 }
 
@@ -394,17 +442,19 @@ function renderPlanning(list){
 
   // Cartes mobiles (toute la liste, par semaine)
   const cards = el("div", { class: "cards" });
-  let lastW = null;
+  let lastW = null, lastM = null;
   for (const r of list){
+    const mk = r._start.getFullYear() * 12 + r._start.getMonth();
+    if (mk !== lastM){ lastM = mk; cards.append(el("div", { class: "mmonth", style: `--mc:${MONTH_COLORS[r._start.getMonth()]}`, text: `${MONTHS[r._start.getMonth()]} ${r._start.getFullYear()}` })); lastW = null; }
     const mon = mondayOf(r._start).getTime();
     if (mon !== lastW){ lastW = mon; const fri = new Date(mon); fri.setDate(fri.getDate() + 4);
       cards.append(el("div", { class: "mweek" + (mon === thisMon ? " now" : ""), text: `Sem. ${isoWeek(r._start)} · ${fmtShort(new Date(mon))} – ${fmtShort(fri)}${mon === thisMon ? " · cette semaine" : ""}` })); }
-    cards.append(card(r));
+    const c = card(r); c.style.setProperty("--mc", MONTH_COLORS[r._start.getMonth()]); cards.append(c);
   }
 
   for (const [k, rows] of groups){
     const [y, m] = k.split("-").map(Number);
-    const g = el("div", { class: "group" + (S.closed.has(k) ? " closed" : "") });
+    const g = el("div", { class: "group" + (S.closed.has(k) ? " closed" : ""), style: `--mc:${MONTH_COLORS[m]}` });
     const ses = rows.filter(r => r.kind === "session");
     const ca = ses.filter(r => r.status === "Confirmé").reduce((s, r) => s + r._amount, 0);
     g.append(el("div", { class: "ghead", onclick: () => { S.closed.has(k) ? S.closed.delete(k) : S.closed.add(k); g.classList.toggle("closed"); } },
@@ -425,12 +475,12 @@ function renderPlanning(list){
       }
       body.append(el("tr", { class: "row" + (r._end < t0 ? " past" : ""), onclick: () => openEditor(r) },
         el("td", { text: whenText(r) }),
-        el("td", { class: "title" }, el("b", { text: r.title }), r.code && !r.title.includes(r.code) ? el("span", { class: "code", text: r.code }) : null),
+        el("td", { class: "title" }, courseEl(r)),
         el("td", { class: "num", text: r.days ?? "" }),
         el("td", {}, pill(r)),
-        el("td", { text: r.trainer || "" }),
-        el("td", { text: r.location || "" }),
-        el("td", { text: r.client || "" }),
+        el("td", {}, trainerEl(r.trainer)),
+        el("td", {}, locEl(r.location)),
+        el("td", {}, clientEl(r.client)),
         el("td", { class: "num" }, paxInput(r)),
         el("td", { class: "num" + (r.rate_override != null ? "" : " muted"), title: r.rate_override != null ? "Tarif saisi à la main" : "Tarif calculé", text: r.rate != null ? euro(r.rate) : "" }),
         el("td", { class: "num", text: r._amount ? euro(r._amount) : "" }),
@@ -449,10 +499,10 @@ function card(r){
   const c = el("div", { class: "card" + (r._end < today0() ? " past" : ""), style: `border-left-color:${ST_COLOR[r.status] || "var(--s-none)"}`, onclick: () => openEditor(r),
     draggable: S.view === "kanban" ? "true" : null });
   c.append(
-    el("div", { class: "l1" }, el("span", { text: `${whenText(r)} · ${r.days || "?"} j` }), el("span", { text: r.trainer ? "👤 " + r.trainer : "" })),
-    el("div", { class: "t", text: r.title }),
+    el("div", { class: "l1" }, el("span", { text: `${whenText(r)} · ${r.days || "?"} j` }), trainerEl(r.trainer)),
+    el("div", { class: "t" }, courseEl(r, "span")),
     el("div", { class: "l3" }, pill(r),
-      r.location ? el("span", { class: "tag", text: r.location }) : null,
+      locEl(r.location), r.client ? el("span", { class: "tag" }, clientEl(r.client)) : null,
       el("span", { class: "tag" }, "PAX ", paxInput(r)),
       r.rate != null ? el("span", { class: "tag", text: `${euro(r.rate)}/j` }) : null,
       el("span", { class: "tag" }, "Facturé ", toggle(r))));
@@ -500,7 +550,7 @@ function renderCalendar(list){
     const isWe = !(d.getDay() % 6);
     rows.filter(r => d >= r._start && d <= r._end && !isWe).forEach(r => {
       cell.append(el("button", { class: "ev2", style: `background:${r.kind === "event" ? "var(--muted)" : (ST_COLOR[r.status] || "var(--s-none)")}`,
-        title: r.title, text: (r.trainer ? r.trainer + " · " : "") + (r.code || r.title), onclick: () => openEditor(r) }));
+        title: courseText(r) + (r.trainer ? " · " + (trainerName(r.trainer) || r.trainer) : ""), text: (r.trainer ? r.trainer + " · " : "") + (courseParts(r).code || courseParts(r).name), onclick: () => openEditor(r) }));
     });
     grid.append(cell);
   }
@@ -521,8 +571,8 @@ function renderBilling(){
     const inv = el("input", { class: "inl", style: "width:110px;text-align:left", placeholder: "FC…", value: r.invoice_no || "", onclick: e => e.stopPropagation(),
       onchange: e => save(r.id, { invoice_no: e.target.value.trim() || null }) });
     body.append(el("tr", { class: "row", onclick: () => openEditor(r) },
-      el("td", { text: whenText(r) }), el("td", { class: "title" }, el("b", { text: r.title })),
-      el("td", { text: r.trainer || "" }), el("td", { text: r.client || "" }),
+      el("td", { text: whenText(r) }), el("td", { class: "title" }, courseEl(r)),
+      el("td", {}, trainerEl(r.trainer)), el("td", {}, clientEl(r.client)),
       el("td", { class: "num", text: r.pax ?? "" }), el("td", { class: "num", text: r.days }),
       el("td", { class: "num", text: r.rate != null ? euro(r.rate) : "—" }), el("td", { class: "num", text: r._amount ? euro(r._amount) : "—" }),
       el("td", {}, inv), el("td", {}, toggle(r))));
@@ -536,7 +586,7 @@ function openEditor(r, defaultDate){
   closeMenus();
   const isNew = !r;
   const v = r ? { ...r } : { kind: "session", title: "", code: "", start_date: iso(defaultDate && defaultDate > today0() ? defaultDate : today0()), days: 1,
-    client: "HPE Formation", status: null, trainer: "", location: "vILT", pax: null, rate_override: null, invoiced: false, invoice_no: "", quote_ref: "", managed_by: "", notes: "" };
+    client: "HPE Formation", status: null, trainer: "", location: "Distanciel", pax: null, rate_override: null, invoiced: false, invoice_no: "", quote_ref: "", managed_by: "", notes: "" };
   const ov = el("div", { class: "overlay", onclick: e => { if (e.target === ov) ov.remove(); } });
   const dr = el("div", { class: "drawer" });
   const f = el("form", { class: "f" });
@@ -552,9 +602,11 @@ function openEditor(r, defaultDate){
   const days = inp("days", "Jours", { type: "number", min: "0.5", step: "0.5", required: true });
   selF("status", "Statut", [["", "Sans statut"], ...STATUSES.map(s => [s, s])]);
   const trainers = [...new Set([...S.trainers.map(t => t.code), ...S.rows.map(x => x.trainer).filter(Boolean)])].sort();
-  f.append(el("datalist", { id: "trainerList" }, trainers.map(t => el("option", { value: t }))));
-  inp("trainer", "Intervenant", { list: "trainerList", placeholder: "RAN, PRI…" });
-  inp("location", "Lieu", { placeholder: "vILT, HPE Puteaux…" });
+  f.append(el("datalist", { id: "trainerList" }, trainers.map(t => el("option", { value: t, label: trainerName(t) || null }))));
+  inp("trainer", "Intervenant", { list: "trainerList", placeholder: "RAN, PRI, MFA…" });
+  const locSel = el("select", { name: "location" }, [["", "—"], ["Distanciel", "💻 Distanciel"], ["Présentiel", "📍 Présentiel"]].map(([a, b]) => el("option", { value: a, text: b })));
+  locSel.value = locKind(v.location) || "";
+  f.append(el("label", {}, "Lieu", locSel));
   inp("client", "Client");
   const pax = inp("pax", "PAX (participants)", { type: "number", min: "0", inputmode: "numeric" });
   const rate = inp("rate_override", "Tarif/jour particulier (sinon automatique)", { type: "number", min: "0", step: "1" });
@@ -605,7 +657,7 @@ function openEditor(r, defaultDate){
     const num = k => { const x = fd.get(k); return x === null || x === "" ? null : Number(x); };
     const txt = k => { const x = (fd.get(k) || "").toString().trim(); return x || null; };
     const row = { kind: fd.get("kind"), title: txt("title"), code: txt("code"), start_date: fd.get("start_date"), days: num("days") || 1,
-      status: txt("status"), trainer: txt("trainer"), location: txt("location"), client: txt("client"),
+      status: txt("status"), trainer: txt("trainer"), location: (txt("location") && txt("location") === locKind(v.location)) ? v.location : txt("location"), client: txt("client"),
       pax: num("pax") === null ? null : Math.round(num("pax")), rate_override: num("rate_override"), invoiced: invoiced.checked,
       invoice_no: txt("invoice_no"), quote_ref: txt("quote_ref"), managed_by: txt("managed_by"), notes: txt("notes") };
     if (row.kind === "event"){ Object.assign(row, { status: null, trainer: null, pax: null, rate_override: null, invoiced: false, code: null }); }
@@ -623,7 +675,7 @@ function openEditor(r, defaultDate){
   ov.append(dr); document.body.append(ov); upd();
   setTimeout(() => (isNew ? title : null)?.focus(), 50);
 }
-function openEditorWith(v){ openEditor(null); const f = document.querySelector(".drawer form"); for (const [k, val] of Object.entries(v)){ if (f[k] && f[k].type !== "checkbox") f[k].value = val ?? ""; } f.title.dispatchEvent(new Event("input")); }
+function openEditorWith(v){ openEditor(null); const f = document.querySelector(".drawer form"); for (const [k, val] of Object.entries(v)){ if (f[k] && f[k].type !== "checkbox") f[k].value = (k === "location" ? locKind(val) : val) ?? ""; } f.title.dispatchEvent(new Event("input")); }
 
 /* ---------- rendu général ---------- */
 const TITLES = { planning: "Planning", kanban: "Kanban", calendar: "Calendrier", billing: "À facturer" };
