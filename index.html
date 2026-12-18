@@ -91,6 +91,13 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
 .client{display:inline-flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
 .client img{height:15px;width:auto;max-width:70px;object-fit:contain;flex:none}
 @media (prefers-color-scheme: dark){ .client img,.clogo img{background:#fff;border-radius:3px;padding:1px 3px} }
+body.nobill .bill{display:none!important}
+.leave{color:#0f766e;font-style:normal}
+.leave b{font-weight:600}
+@media (prefers-color-scheme: dark){ .leave{color:#5eead4} }
+.tbl tr.lv td{background:color-mix(in srgb,#14b8a6 9%,var(--panel));font-style:normal}
+.card.lv{border-left:5px solid #14b8a6;border-style:solid;font-style:normal;color:var(--ink);cursor:pointer}
+.btn.leavebtn{background:color-mix(in srgb,#14b8a6 16%,var(--panel));color:#0f766e;font-weight:600}
 .navsep{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 10px 4px}
 .admin-wrap{overflow-x:auto}
 .tbl.admin td{white-space:normal}
@@ -191,6 +198,7 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
   .bar h2{font-size:18px;flex:1}
   .search{order:5;max-width:none;flex-basis:100%}
   .bar .btn.primary{display:none}
+  .bar .btn.leavebtn{padding:6px 10px}
   .filters{padding:8px 12px 0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
   .filters::-webkit-scrollbar{display:none}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 12px 0;gap:8px}
@@ -213,7 +221,7 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
 }
 </style>
 </head>
-<body>
+<body class="nobill">
 
 <div id="loginView" class="hidden">
   <div class="login">
@@ -233,7 +241,7 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
     <button class="nav on" data-view="planning"><span class="ic">▤</span>Planning</button>
     <button class="nav" data-view="kanban"><span class="ic">▥</span>Kanban</button>
     <button class="nav" data-view="calendar"><span class="ic">▦</span>Calendrier</button>
-    <button class="nav" data-view="billing"><span class="ic">€</span>À facturer<span class="badge hidden" data-badge></span></button>
+    <button class="nav bill" data-view="billing"><span class="ic">€</span>À facturer<span class="badge hidden" data-badge></span></button>
     <div class="navsep">Listes</div>
     <button class="nav" data-view="courses"><span class="ic">📚</span>Cours</button>
     <button class="nav" data-view="clients"><span class="ic">🏢</span>Clients</button>
@@ -246,6 +254,7 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
       <h2 id="viewTitle">Planning</h2>
       <select id="period" class="sel" aria-label="Période"></select>
       <input id="q" class="search" type="search" placeholder="Rechercher un cours, un code, un client…">
+      <button class="btn leavebtn" id="leaveBtn">🌴 Congé</button>
       <button class="btn primary" id="addBtn">+ Nouvelle session</button>
     </div>
     <div class="filters" id="filters"></div>
@@ -256,7 +265,7 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
     <button data-view="planning" class="on"><span class="ic">▤</span>Planning</button>
     <button data-view="kanban"><span class="ic">▥</span>Kanban</button>
     <button data-view="calendar"><span class="ic">▦</span>Calendrier</button>
-    <button data-view="billing"><span class="ic">€</span>Facturer<span class="badge hidden" data-badge></span></button>
+    <button class="bill" data-view="billing"><span class="ic">€</span>Facturer<span class="badge hidden" data-badge></span></button>
     <button data-view="settings" data-group="admin"><span class="ic">⚙</span>Réglages</button>
   </nav>
   <button class="fab" id="fab" aria-label="Nouvelle session">+</button>
@@ -404,6 +413,7 @@ const api = {
   },
   async del(table, key, val){ const { error } = await sb.from(table).delete().eq(key, val); if (error) throw error; },
   async renameClient(oldN, newN){ const { error } = await sb.from("sessions").update({ client: newN }).eq("client", oldN); if (error) throw error; },
+  async me(email){ const { data } = await sb.from("members").select("*").eq("email", email).maybeSingle(); return data; },
   async log(id){ const { data } = await sb.from("session_log").select("at,by_email,action").eq("session_id", id).order("at", { ascending: false }).limit(8); return data || []; },
 };
 
@@ -433,7 +443,7 @@ function inPeriod(r){
   return r._start.getFullYear() === Number(S.period);
 }
 function matches(r){
-  if (r.kind === "event") return !S.q && !S.who && !S.st;
+  if (r.kind === "event"){ if (isLeave(r) && S.who) return r.trainer === S.who && !S.st && !S.q; return !S.q && !S.who && !S.st; }
   if (S.who && r.trainer !== S.who) return false;
   if (S.st && (r.status || "Sans statut") !== S.st) return false;
   if (S.q){
@@ -463,7 +473,7 @@ function renderStats(list){
   const tb = toBill(); const tbSum = tb.reduce((s, r) => s + r._amount, 0);
   const box = $("#stats"); box.replaceChildren();
   [[ses.length, "sessions"], [conf.length, "confirmées"], [euro(ca), "CA confirmé"], [euro(tbSum), `à facturer (${tb.length})`]]
-    .forEach(([v, l]) => box.append(el("div", { class: "stat" }, el("b", { text: v }), el("span", { text: l }))));
+    .forEach(([v, l], i) => box.append(el("div", { class: "stat" + (i >= 2 ? " bill" : "") }, el("b", { text: v }), el("span", { text: l }))));
   document.querySelectorAll("[data-badge]").forEach(b => { b.textContent = tb.length; b.classList.toggle("hidden", !tb.length); });
 }
 
@@ -526,10 +536,10 @@ function renderPlanning(list){
     const ca = ses.filter(r => r.status === "Confirmé").reduce((s, r) => s + r._amount, 0);
     g.append(el("div", { class: "ghead", onclick: () => { S.closed.has(k) ? S.closed.delete(k) : S.closed.add(k); g.classList.toggle("closed"); } },
       el("span", { class: "car", text: "▾" }), el("h3", { text: `${MONTHS[m]} ${y}` }),
-      el("span", { class: "n", text: `${ses.length} session${ses.length > 1 ? "s" : ""} · ${euro(ca)} confirmés` })));
+      el("span", { class: "n" }, `${ses.length} session${ses.length > 1 ? "s" : ""}`, el("span", { class: "bill", text: ` · ${euro(ca)} confirmés` }))));
     const tb = el("table", { class: "tbl" });
     tb.append(el("thead", {}, el("tr", {}, ["Dates", "Cours", "Jours", "Statut", "Intervenant", "Lieu", "Client", "PAX", "Tarif/j", "Montant", "Facturé", "N° facture"]
-      .map((h, i) => el("th", { class: [2, 7, 8, 9].includes(i) ? "num" : null, text: h })))));
+      .map((h, i) => el("th", { class: ([2, 7, 8, 9].includes(i) ? "num" : "") + (i >= 8 ? " bill" : ""), text: h })))));
     const body = el("tbody");
     let lw = null;
     for (const r of rows){
@@ -537,7 +547,8 @@ function renderPlanning(list){
       if (mon !== lw){ lw = mon; const fri = new Date(mon); fri.setDate(fri.getDate() + 4);
         body.append(el("tr", { class: "wk" }, el("td", { colspan: 12, text: `Semaine ${isoWeek(r._start)} · ${fmtShort(new Date(mon))} – ${fmtShort(fri)}${mon === thisMon ? " · cette semaine" : ""}` }))); }
       if (r.kind === "event"){
-        body.append(el("tr", { class: "row ev", onclick: () => openEditor(r) }, el("td", { text: fmtDay(r._start) }), el("td", { colspan: 11, text: r.title })));
+        const lv = isLeave(r);
+        body.append(el("tr", { class: "row ev" + (lv ? " lv" : ""), onclick: () => openEditor(r) }, el("td", { text: whenText(r) }), el("td", { colspan: 11 }, lv ? leaveEl(r) : r.title)));
         continue;
       }
       body.append(el("tr", { class: "row" + (r._end < t0 ? " past" : ""), onclick: () => openEditor(r) },
@@ -549,10 +560,10 @@ function renderPlanning(list){
         el("td", {}, locEl(r)),
         el("td", {}, clientEl(r.client)),
         el("td", { class: "num" }, paxInput(r)),
-        el("td", { class: "num" + (r.rate_override != null ? "" : " muted"), title: r.rate_override != null ? "Tarif saisi à la main" : "Tarif calculé", text: r.rate != null ? euro(r.rate) : "" }),
-        el("td", { class: "num", text: r._amount ? euro(r._amount) : "" }),
-        el("td", {}, toggle(r)),
-        el("td", { class: "muted", text: r.invoice_no || "" })));
+        el("td", { class: "bill num" + (r.rate_override != null ? "" : " muted"), title: r.rate_override != null ? "Tarif saisi à la main" : "Tarif calculé", text: r.rate != null ? euro(r.rate) : "" }),
+        el("td", { class: "bill num", text: r._amount ? euro(r._amount) : "" }),
+        el("td", { class: "bill" }, toggle(r)),
+        el("td", { class: "bill muted", text: r.invoice_no || "" })));
     }
     tb.append(body);
     g.append(tb, el("button", { class: "addrow", text: "+ Ajouter une session en " + MONTHS[m], onclick: () => openEditor(null, new Date(y, m, 1)) }));
@@ -562,7 +573,8 @@ function renderPlanning(list){
 }
 
 function card(r){
-  if (r.kind === "event") return el("div", { class: "card ev", onclick: () => openEditor(r), text: `${fmtDay(r._start)} · ${r.title}` });
+  if (r.kind === "event") return isLeave(r) ? el("div", { class: "card lv", onclick: () => openEditor(r) }, el("div", { class: "l1" }, el("span", { text: whenText(r) })), leaveEl(r))
+    : el("div", { class: "card ev", onclick: () => openEditor(r), text: `${whenText(r)} · ${r.title}` });
   const c = el("div", { class: "card" + (r._end < today0() ? " past" : ""), style: `border-left-color:${ST_COLOR[r.status] || "var(--s-none)"}`, onclick: () => openEditor(r),
     draggable: S.view === "kanban" ? "true" : null });
   c.append(
@@ -571,8 +583,8 @@ function card(r){
     el("div", { class: "l3" }, pill(r),
       locEl(r), r.client ? el("span", { class: "tag" }, clientEl(r.client)) : null,
       el("span", { class: "tag" }, "PAX ", paxInput(r)),
-      r.rate != null ? el("span", { class: "tag", text: `${euro(r.rate)}/j` }) : null,
-      el("span", { class: "tag" }, "Facturé ", toggle(r))));
+      r.rate != null ? el("span", { class: "tag bill", text: `${euro(r.rate)}/j` }) : null,
+      el("span", { class: "tag bill" }, "Facturé ", toggle(r))));
   if (S.view === "kanban"){
     c.addEventListener("dragstart", e => { e.dataTransfer.setData("text/plain", r.id); });
   }
@@ -616,8 +628,10 @@ function renderCalendar(list){
     const cell = el("div", { class: "day" + (d.getMonth() !== m0.getMonth() ? " out" : "") + (d.getTime() === t0 ? " today" : "") }, el("span", { class: "d", text: d.getDate() }));
     const isWe = !(d.getDay() % 6);
     rows.filter(r => d >= r._start && d <= r._end && !isWe).forEach(r => {
-      cell.append(el("button", { class: "ev2", style: `background:${r.kind === "event" ? "var(--muted)" : (ST_COLOR[r.status] || "var(--s-none)")}`,
-        title: courseText(r) + (r.trainer ? " · " + (trainerName(r.trainer) || r.trainer) : ""), text: (r.trainer ? r.trainer + " · " : "") + (courseParts(r).code || courseParts(r).name), onclick: () => openEditor(r) }));
+      const lv = isLeave(r);
+      cell.append(el("button", { class: "ev2", style: `background:${lv ? "#14b8a6" : r.kind === "event" ? "var(--muted)" : (ST_COLOR[r.status] || "var(--s-none)")}`,
+        title: lv ? `Congés · ${trainerName(r.trainer) || r.trainer || r.title}` : courseText(r) + (r.trainer ? " · " + (trainerName(r.trainer) || r.trainer) : ""),
+        text: lv ? `🌴 ${r.trainer || "Congés"}` : (r.trainer ? r.trainer + " · " : "") + (courseParts(r).code || courseParts(r).name), onclick: () => openEditor(r) }));
     });
     grid.append(cell);
   }
@@ -651,6 +665,7 @@ function renderBilling(){
 /* ---------- formulaire ---------- */
 function openEditor(r, defaultDate, asNew){
   closeMenus();
+  if (r && isLeave(r) && !asNew) return openLeave(r);
   const isNew = !r || !!asNew;
   const v = r ? { ...r } : { kind: "session", title: "", code: "", start_date: iso(defaultDate && defaultDate > today0() ? defaultDate : today0()), days: 1,
     client: S.clients[0]?.name || "HPE Formation", status: null, trainer: "", location: "Distanciel", address: "", pax: null, rate_override: null, invoiced: false, invoice_no: "", quote_ref: "", managed_by: "", notes: "" };
@@ -687,11 +702,12 @@ function openEditor(r, defaultDate, asNew){
   const addrLab = lab("Adresse (visible au survol de « Présentiel »)", addr, true);
   const pax = inp("pax", "PAX (participants)", { type: "number", min: "0", inputmode: "numeric" });
   const rate = inp("rate_override", "Tarif/jour particulier (sinon automatique)", { type: "number", min: "0", step: "1" });
-  const hint = el("div", { class: "hint" }); f.append(hint);
+  const hint = el("div", { class: "hint bill" }); f.append(hint);
   const invoiced = el("input", { type: "checkbox", name: "invoiced", style: "width:auto" }); invoiced.checked = !!v.invoiced;
   lab("Facturé", el("span", { style: "display:flex;align-items:center;gap:6px;color:var(--ink);font-size:14px;padding:8px 0" }, invoiced, "oui"));
   inp("invoice_no", "N° facture", { placeholder: "FC26…" });
   inp("quote_ref", "Devis / PO / BDC");
+  [rate, invoiced, f.invoice_no, f.quote_ref].forEach(x => x.closest("label").classList.add("bill"));
   inp("managed_by", "Géré par");
   const notes = el("textarea", { name: "notes" }); notes.value = v.notes || "";
   lab("Notes", notes, true);
@@ -767,6 +783,45 @@ function openEditor(r, defaultDate, asNew){
   }
   ov.append(dr); document.body.append(ov); upd();
   setTimeout(() => (isNew && !r ? courseSel : null)?.focus(), 50);
+}
+
+/* ---------- congés ---------- */
+const isLeave = r => r.kind === "event" && (/^cong/i.test(r.title || "") || (r.trainer && /cong|absen|rtt/i.test(r.title || "")));
+function workdaysBetween(a, b){ let n = 0; const d = new Date(a); while (d <= b){ if (d.getDay() % 6) n++; d.setDate(d.getDate() + 1); } return n; }
+function leaveEl(r){
+  const who = r.trainer ? (trainerName(r.trainer) || r.trainer) : (r.title || "").replace(/^cong[ée]s?\s*/i, "");
+  return el("span", { class: "leave" }, "🌴 Congés", who ? el("b", { text: " · " + who }) : null, r.notes ? el("span", { class: "muted", text: " · " + r.notes }) : null);
+}
+function openLeave(r){
+  const isNew = !r;
+  const me = S.member?.trainer_code || "";
+  const v = r || { trainer: me, start_date: iso(today0()), days: 1, notes: "" };
+  const start0 = v.start_date; const end0 = iso(r ? r._end : parseD(v.start_date));
+  let who, from, to, note, info;
+  drawer(isNew ? "🌴 Nouveau congé" : "🌴 Modifier le congé", f => {
+    const trainers = [...new Set([...S.trainers.map(t => t.code), v.trainer].filter(Boolean))].sort();
+    who = field(f, "Qui", el("select", { name: "trainer", required: true }, el("option", { value: "", text: "—" }), trainers.map(t => el("option", { value: t, text: trainerName(t) ? `${t} · ${trainerName(t)}` : t }))), true);
+    who.value = v.trainer || "";
+    from = field(f, "Du", el("input", { type: "date", name: "from", required: true, value: start0 }));
+    to = field(f, "Au (inclus)", el("input", { type: "date", name: "to", required: true, value: end0 }));
+    note = field(f, "Précision (facultatif)", el("input", { name: "notes", value: v.notes || "", placeholder: "ex. RTT, matin seulement…" }), true);
+    info = el("div", { class: "hint" }); f.append(info);
+    const upd = () => { if (from.value && (!to.value || to.value < from.value)) to.value = from.value;
+      const n = from.value && to.value ? workdaysBetween(parseD(from.value), parseD(to.value)) : 0; info.textContent = `${n} jour${n > 1 ? "s" : ""} ouvré${n > 1 ? "s" : ""} (week-ends exclus)`; };
+    from.addEventListener("input", upd); to.addEventListener("input", upd); upd();
+  }, async fd => {
+    let a = parseD(fd.get("from")); const b = parseD(fd.get("to"));
+    while (!(a.getDay() % 6) && a < b) a.setDate(a.getDate() + 1);
+    const n = Math.max(1, workdaysBetween(a, b));
+    const code = fd.get("trainer");
+    const row = { kind: "event", title: `Congés ${code}`, trainer: code, start_date: iso(a), days: n, notes: (fd.get("notes") || "").trim() || null,
+      status: null, pax: null, rate_override: null, invoiced: false, code: null, location: null, address: null };
+    const saved = isNew ? await api.create(row) : await api.update(r.id, row);
+    upsertLocal(saved); periodOptions();
+  }, isNew ? null : async () => {
+    if (!confirm("Supprimer ce congé ?")) return false;
+    await api.remove(r.id); S.rows = S.rows.filter(x => x.id !== r.id); render(); toast("Congé supprimé"); return true;
+  });
 }
 
 /* ---------- listes : cours, clients, paramètres ---------- */
@@ -923,6 +978,7 @@ function render(){
   $("#q").placeholder = S.view === "courses" ? "Rechercher un cours ou un code…" : S.view === "clients" ? "Rechercher un client…" : "Rechercher un cours, un code, un client…";
   $("#addBtn").textContent = S.view === "courses" ? "+ Nouveau cours" : S.view === "clients" ? "+ Nouveau client" : "+ Nouvelle session";
   $("#addBtn").classList.toggle("hidden", S.view === "settings");
+  $("#leaveBtn").classList.toggle("hidden", adm);
   $("#fab").classList.toggle("hidden", S.view === "settings");
   $("#filters").classList.toggle("hidden", adm); $("#stats").classList.toggle("hidden", adm);
   if (adm){ document.querySelectorAll("[data-badge]").forEach(b => { const n = toBill().length; b.textContent = n; b.classList.toggle("hidden", !n); });
@@ -938,7 +994,9 @@ function render(){
 
 /* ---------- démarrage ---------- */
 async function loadAll(){
-  const [rows, courses, trainers, clients, app] = await Promise.all([api.list(), api.courses(), api.trainers(), api.clients(), api.app()]);
+  const [rows, courses, trainers, clients, app, member] = await Promise.all([api.list(), api.courses(), api.trainers(), api.clients(), api.app(), api.me((S.user?.email || "").toLowerCase())]);
+  S.member = member; S.billing = !!member?.billing; document.body.classList.toggle("nobill", !S.billing);
+  if (!S.billing && S.view === "billing") S.view = "planning";
   S.rows = sortRows(rows.map(enrich)); S.courses = courses; S.trainers = trainers; S.clients = clients;
   if (app){ S.app = { ...S.app, ...app }; applyApp(); }
   periodOptions(); render();
@@ -957,6 +1015,7 @@ $("#period").addEventListener("change", e => { S.period = e.target.value; render
 $("#q").addEventListener("input", e => { S.q = e.target.value.trim(); render(); });
 const addAction = () => S.view === "courses" ? editCourse(null) : S.view === "clients" ? editClient(null) : openEditor(null);
 $("#addBtn").addEventListener("click", addAction);
+$("#leaveBtn").addEventListener("click", () => openLeave(null));
 $("#fab").addEventListener("click", addAction);
 document.addEventListener("keydown", e => { if (e.key === "Escape"){ closeMenus(); document.querySelector(".overlay")?.remove(); } });
 
@@ -965,7 +1024,7 @@ async function start(){
   if (window.__TEST_DB__){ // mode test local, sans serveur
     const db = window.__TEST_DB__;
     Object.assign(api, {
-      list: async () => db.sessions.map(r => ({ ...r })), courses: async () => db.courses, trainers: async () => db.trainers, clients: async () => db.clients || [], app: async () => db.app || null, saveApp: async v => { db.app = v; },
+      list: async () => db.sessions.map(r => ({ ...r })), courses: async () => db.courses, trainers: async () => db.trainers, clients: async () => db.clients || [], app: async () => db.app || null, me: async () => db.me || { trainer_code: "RAN", billing: true }, saveApp: async v => { db.app = v; },
       upsert: async (t, row) => ({ ...row }), del: async () => {}, renameClient: async () => {},
       create: async row => { const r = { ...row, id: crypto.randomUUID(), rate: null }; db.sessions.push(r); return testRate(r); },
       update: async (id, p) => { const r = db.sessions.find(x => x.id === id); Object.assign(r, p); return testRate({ ...r }); },
