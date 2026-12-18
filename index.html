@@ -14,12 +14,12 @@
 <style>
 :root{
   --bg:#f5f6f8; --panel:#fff; --ink:#1f2633; --muted:#6b7686; --line:#e4e7ec; --hover:#f0f3f8;
-  --brand:#0b5cab; --brand2:#e8f1fb;
+  --brand:#0b5cab; --brand2:color-mix(in srgb,var(--brand) 11%,#fff);
   --s-conf:#00a35c; --s-ann:#e2445c; --s-rep:#a25ddc; --s-att:#fdab3d; --s-opt:#579bfc; --s-none:#c4c4c4;
   --radius:10px;
 }
 @media (prefers-color-scheme: dark){
-  :root{ --bg:#11151c; --panel:#1a202a; --ink:#e8ecf2; --muted:#94a0b2; --line:#2a3342; --hover:#222a36; --brand:#4a9bf0; --brand2:#1d2c40; }
+  :root{ --bg:#11151c; --panel:#1a202a; --ink:#e8ecf2; --muted:#94a0b2; --line:#2a3342; --hover:#222a36; --brand2:color-mix(in srgb,var(--brand) 22%,#1a202a); }
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
@@ -50,6 +50,10 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
 .filters{display:flex;gap:6px;flex-wrap:wrap;padding:10px 18px 0}
 .chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 11px;cursor:pointer;font-size:13px;white-space:nowrap}
 .chip.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.chip.schip{background:var(--sc);border-color:var(--sc);color:#fff;font-weight:600;opacity:.92}
+.chip.schip:hover{opacity:1}
+.chip.schip.on{opacity:1;box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--sc)}
+.filters.has-st .chip.schip:not(.on){opacity:.4}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:12px 18px 0}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px}
 .stat b{display:block;font-size:19px}
@@ -85,7 +89,28 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
 .loc.pres{background:#fff1e0;color:#b25e00}
 @media (prefers-color-scheme: dark){ .loc.dist{background:#1d2c40;color:#8cc0f5} .loc.pres{background:#3a2a15;color:#f3b469} }
 .client{display:inline-flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
-.client svg{width:26px;height:13px;flex:none}
+.client img{height:15px;width:auto;max-width:70px;object-fit:contain;flex:none}
+@media (prefers-color-scheme: dark){ .client img,.clogo img{background:#fff;border-radius:3px;padding:1px 3px} }
+.navsep{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 10px 4px}
+.admin-wrap{overflow-x:auto}
+.tbl.admin td{white-space:normal}
+.tbl.admin .act{white-space:nowrap;text-align:right}
+.ibtn{border:0;background:none;cursor:pointer;color:var(--muted);padding:4px 7px;border-radius:6px;font-size:14px}
+.ibtn:hover{background:var(--hover);color:var(--brand)}
+.ccards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.ccard{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;display:flex;flex-direction:column;gap:10px;cursor:pointer}
+.ccard:hover{border-color:var(--brand)}
+.clogo{height:46px;display:flex;align-items:center}
+.clogo img{max-height:40px;max-width:180px;object-fit:contain}
+.clogo .ph{font-size:20px;font-weight:700;color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:16px;max-width:760px}
+.panel h3{margin:0 0 12px;font-size:16px}
+.swatches{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sw{width:30px;height:30px;border-radius:8px;border:2px solid transparent;cursor:pointer}
+.sw.on{border-color:var(--ink)}
+.logoprev{display:flex;align-items:center;gap:12px}
+.logoprev img{width:48px;height:48px;border-radius:10px;object-fit:contain;background:var(--bg)}
+.f .full{grid-column:1/-1}
 .mmonth{font-size:15px;font-weight:700;color:var(--mc,var(--brand));margin:22px 2px 2px;text-transform:capitalize;display:flex;align-items:center;gap:8px}
 .mmonth::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--mc,var(--brand))}
 .tbl tr.wk td{background:color-mix(in srgb,var(--mc,var(--brand)) 9%,var(--panel));color:var(--muted);font-size:12px;font-weight:600;padding:5px 8px}
@@ -171,6 +196,7 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 12px 0;gap:8px}
   .content{padding:8px 12px 100px}
   .tbl{display:none}
+  .tbl.admin{display:table}
   .ghead{display:none}
   .addrow{display:none}
   .cards{display:block}
@@ -191,8 +217,8 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
 
 <div id="loginView" class="hidden">
   <div class="login">
-    <img src="icon-192.png" alt="">
-    <h2>Formations MYEL</h2>
+    <img src="icon-192.png" alt="" data-applogo>
+    <h2 data-appname>Formations MYEL</h2>
     <p class="muted" id="loginText">Entre ton adresse e-mail : tu recevras un lien de connexion.</p>
     <form id="loginForm">
       <input id="loginEmail" type="email" required placeholder="prenom@myel.com" autocomplete="email">
@@ -203,11 +229,15 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
 
 <div id="appView" class="shell hidden">
   <aside>
-    <div class="logo"><img src="icon-192.png" alt="">Formations MYEL</div>
+    <div class="logo"><img src="icon-192.png" alt="" data-applogo><span data-appname>Formations MYEL</span></div>
     <button class="nav on" data-view="planning"><span class="ic">▤</span>Planning</button>
     <button class="nav" data-view="kanban"><span class="ic">▥</span>Kanban</button>
     <button class="nav" data-view="calendar"><span class="ic">▦</span>Calendrier</button>
     <button class="nav" data-view="billing"><span class="ic">€</span>À facturer<span class="badge hidden" data-badge></span></button>
+    <div class="navsep">Listes</div>
+    <button class="nav" data-view="courses"><span class="ic">📚</span>Cours</button>
+    <button class="nav" data-view="clients"><span class="ic">🏢</span>Clients</button>
+    <button class="nav" data-view="settings"><span class="ic">⚙</span>Paramètres</button>
     <div class="sp"></div>
     <div class="me" id="me"></div>
   </aside>
@@ -227,6 +257,7 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
     <button data-view="kanban"><span class="ic">▥</span>Kanban</button>
     <button data-view="calendar"><span class="ic">▦</span>Calendrier</button>
     <button data-view="billing"><span class="ic">€</span>Facturer<span class="badge hidden" data-badge></span></button>
+    <button data-view="settings" data-group="admin"><span class="ic">⚙</span>Réglages</button>
   </nav>
   <button class="fab" id="fab" aria-label="Nouvelle session">+</button>
 </div>
@@ -249,7 +280,7 @@ const DAYS = ["dim.","lun.","mar.","mer.","jeu.","ven.","sam."];
 // Une couleur par mois (janvier → décembre)
 const MONTH_COLORS = ["#2563eb","#7c3aed","#0d9488","#16a34a","#ca8a04","#ea580c","#65a30d","#db2777","#9333ea","#b45309","#0891b2","#be123c"];
 
-const S = { rows: [], courses: [], trainers: [], view: "planning", period: "next", q: "", who: null, st: null,
+const S = { rows: [], courses: [], trainers: [], clients: [], app: { name: "Formations MYEL", color: "#0b5cab", logo: null }, view: "planning", period: "next", q: "", who: null, st: null,
             user: null, closed: new Set(), calMonth: null };
 
 /* ---------- utilitaires ---------- */
@@ -300,16 +331,42 @@ function trainerEl(code){
   return el("span", { class: "who", "data-tip": n, title: null, text: code });
 }
 function locKind(v){ if (!v) return null; return /vilt|distan|remote|teams|visio|online|ligne/i.test(v) ? "Distanciel" : "Présentiel"; }
-function locEl(v){
-  const k = locKind(v); if (!k) return "";
-  const detail = k === "Présentiel" && !/^pr[ée]sentiel$/i.test(v) ? v : null;
+function locEl(r){
+  const v = r.location; const k = locKind(v); if (!k) return "";
+  const detail = k === "Présentiel" ? (r.address || (!/^pr[ée]sentiel$/i.test(v) ? v : null)) : null;
   return el("span", { class: "loc " + (k === "Distanciel" ? "dist" : "pres"), "data-tip": detail }, k === "Distanciel" ? "💻" : "📍", k);
 }
-const HPE_SVG = '<svg viewBox="2 6 44 12" aria-hidden="true"><path fill-rule="evenodd" d="M2 6H46V18H2V6ZM5 9H43V15H5V9Z" fill="#01A982"/></svg>';
+const clientOf = v => S.clients.find(c => c.name === v);
 function clientEl(v){
   if (!v) return "";
-  if (/^hpe\b|hewlett/i.test(v)){ const s = el("span", { class: "client", "data-tip": v !== "HPE" ? v : null }); s.innerHTML = HPE_SVG; s.append("HPE"); return s; }
-  return el("span", { text: v });
+  const c = clientOf(v);
+  if (c && c.logo){
+    const s = el("span", { class: "client", "data-tip": c.show_name ? null : v }, el("img", { src: c.logo, alt: v }));
+    if (c.show_name) s.append(v);
+    return s;
+  }
+  return el("span", { class: "client", text: v });
+}
+function applyApp(){
+  const a = S.app;
+  document.documentElement.style.setProperty("--brand", a.color || "#0b5cab");
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", a.color || "#0b5cab");
+  document.title = a.name || "Formations MYEL";
+  document.querySelectorAll("[data-appname]").forEach(e => e.textContent = a.name || "Formations MYEL");
+  document.querySelectorAll("[data-applogo]").forEach(e => e.src = a.logo || "icon-192.png");
+  try { localStorage.setItem("app-settings", JSON.stringify(a)); } catch {}
+}
+// Réduit une image choisie par l'utilisateur et la renvoie en data URL PNG
+function readImage(file, maxW, maxH){
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => { const img = new Image(); img.onload = () => {
+      const k = Math.min(1, maxW / img.width, maxH / img.height);
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL("image/png"));
+    }; img.onerror = rej; img.src = fr.result; };
+    fr.onerror = rej; fr.readAsDataURL(file);
+  });
 }
 function toast(msg){ const t = el("div", { class: "toast", text: msg }); document.body.append(t); setTimeout(() => t.remove(), 2600); }
 
@@ -338,6 +395,15 @@ const api = {
   async create(row){ const { data, error } = await sb.from("sessions").insert(row).select().single(); if (error) throw error; return data; },
   async update(id, patch){ const { data, error } = await sb.from("sessions").update(patch).eq("id", id).select().single(); if (error) throw error; return data; },
   async remove(id){ const { error } = await sb.from("sessions").delete().eq("id", id); if (error) throw error; },
+  async clients(){ const { data } = await sb.from("clients").select("*").order("name"); return data || []; },
+  async app(){ const { data } = await sb.from("settings").select("value").eq("key", "app").maybeSingle(); return data ? data.value : null; },
+  async saveApp(v){ const { error } = await sb.from("settings").upsert({ key: "app", value: v, updated_at: new Date().toISOString() }); if (error) throw error; },
+  async upsert(table, row, key, oldKey){
+    const q = oldKey != null ? sb.from(table).update(row).eq(key, oldKey) : sb.from(table).insert(row);
+    const { data, error } = await q.select().single(); if (error) throw error; return data;
+  },
+  async del(table, key, val){ const { error } = await sb.from(table).delete().eq(key, val); if (error) throw error; },
+  async renameClient(oldN, newN){ const { error } = await sb.from("sessions").update({ client: newN }).eq("client", oldN); if (error) throw error; },
   async log(id){ const { data } = await sb.from("session_log").select("at,by_email,action").eq("session_id", id).order("at", { ascending: false }).limit(8); return data || []; },
 };
 
@@ -386,7 +452,8 @@ function renderFilters(){
   const chip = (label, on, fn) => box.append(el("button", { class: "chip" + (on ? " on" : ""), onclick: fn, text: label }));
   chip("Tous", !S.who && !S.st, () => { S.who = null; S.st = null; render(); });
   whos.forEach(w => { chip("👤 " + w, S.who === w, () => { S.who = S.who === w ? null : w; render(); }); const n = trainerName(w); if (n) box.lastChild.title = n; });
-  STATUSES.forEach(s => chip(s, S.st === s, () => { S.st = S.st === s ? null : s; render(); }));
+  box.classList.toggle("has-st", !!S.st);
+  STATUSES.forEach(s => { chip(s, S.st === s, () => { S.st = S.st === s ? null : s; render(); }); const b = box.lastChild; b.classList.add("schip"); b.style.setProperty("--sc", ST_COLOR[s]); });
 }
 
 function renderStats(list){
@@ -479,7 +546,7 @@ function renderPlanning(list){
         el("td", { class: "num", text: r.days ?? "" }),
         el("td", {}, pill(r)),
         el("td", {}, trainerEl(r.trainer)),
-        el("td", {}, locEl(r.location)),
+        el("td", {}, locEl(r)),
         el("td", {}, clientEl(r.client)),
         el("td", { class: "num" }, paxInput(r)),
         el("td", { class: "num" + (r.rate_override != null ? "" : " muted"), title: r.rate_override != null ? "Tarif saisi à la main" : "Tarif calculé", text: r.rate != null ? euro(r.rate) : "" }),
@@ -502,7 +569,7 @@ function card(r){
     el("div", { class: "l1" }, el("span", { text: `${whenText(r)} · ${r.days || "?"} j` }), trainerEl(r.trainer)),
     el("div", { class: "t" }, courseEl(r, "span")),
     el("div", { class: "l3" }, pill(r),
-      locEl(r.location), r.client ? el("span", { class: "tag" }, clientEl(r.client)) : null,
+      locEl(r), r.client ? el("span", { class: "tag" }, clientEl(r.client)) : null,
       el("span", { class: "tag" }, "PAX ", paxInput(r)),
       r.rate != null ? el("span", { class: "tag", text: `${euro(r.rate)}/j` }) : null,
       el("span", { class: "tag" }, "Facturé ", toggle(r))));
@@ -582,45 +649,58 @@ function renderBilling(){
 }
 
 /* ---------- formulaire ---------- */
-function openEditor(r, defaultDate){
+function openEditor(r, defaultDate, asNew){
   closeMenus();
-  const isNew = !r;
+  const isNew = !r || !!asNew;
   const v = r ? { ...r } : { kind: "session", title: "", code: "", start_date: iso(defaultDate && defaultDate > today0() ? defaultDate : today0()), days: 1,
-    client: "HPE Formation", status: null, trainer: "", location: "Distanciel", pax: null, rate_override: null, invoiced: false, invoice_no: "", quote_ref: "", managed_by: "", notes: "" };
+    client: S.clients[0]?.name || "HPE Formation", status: null, trainer: "", location: "Distanciel", address: "", pax: null, rate_override: null, invoiced: false, invoice_no: "", quote_ref: "", managed_by: "", notes: "" };
   const ov = el("div", { class: "overlay", onclick: e => { if (e.target === ov) ov.remove(); } });
   const dr = el("div", { class: "drawer" });
   const f = el("form", { class: "f" });
-  const inp = (name, label, attrs = {}, full) => { const i = el("input", { name, value: v[name] ?? "", ...attrs }); f.append(el("label", { class: full ? "full" : null }, label, i)); return i; };
-  const selF = (name, label, opts, full) => { const s = el("select", { name }, opts.map(([val, txt]) => el("option", { value: val, text: txt }))); s.value = v[name] ?? ""; f.append(el("label", { class: full ? "full" : null }, label, s)); return s; };
+  const lab = (label, input, full) => { const l = el("label", { class: full ? "full" : null }, label, input); f.append(l); return l; };
+  const inp = (name, label, attrs = {}, full) => { const i = el("input", { name, value: v[name] ?? "", ...attrs }); lab(label, i, full); return i; };
+  const selF = (name, label, opts, full, value) => { const s = el("select", { name }, opts.map(([val, txt]) => el("option", { value: val, text: txt }))); s.value = value ?? v[name] ?? ""; lab(label, s, full); return s; };
 
   const kind = selF("kind", "Type", [["session", "Session de formation"], ["event", "Jour particulier (férié, vacances…)"]], true);
-  const dl = el("datalist", { id: "courseList" }, S.courses.map(c => el("option", { value: c.title })));
-  const title = inp("title", "Cours / intervention", { list: "courseList", required: true, autocomplete: "off", placeholder: "Commence à taper un cours du catalogue…" }, true);
-  f.append(dl);
+
+  // Cours : liste déroulante du catalogue, ou saisie libre
+  const cat = [...S.courses].sort((a, b) => a.title.localeCompare(b.title, "fr"));
+  const initCode = (v.code || courseParts(v).code || "").toUpperCase();
+  const initSel = cat.some(c => c.code === initCode) ? initCode : (v.title ? "__other" : "");
+  const courseSel = el("select", { name: "course" }, el("option", { value: "", text: "— Choisir un cours du catalogue —" }),
+    cat.map(c => el("option", { value: c.code, text: `${c.title} (${c.code})` })), el("option", { value: "__other", text: "✎ Autre intitulé (Intra, intervention…)" }));
+  courseSel.value = initSel;
+  const courseLab = lab("Cours", courseSel, true);
+  const title = el("input", { name: "title", value: v.title || "", autocomplete: "off", placeholder: "ex. Intra ANTEMETA Morpheus VM Essentials" });
+  const titleLab = lab("Intitulé", title, true);
   const code = inp("code", "Code", { placeholder: "ex. HK766S" });
   inp("start_date", "Date de début", { type: "date", required: true });
   const days = inp("days", "Jours", { type: "number", min: "0.5", step: "0.5", required: true });
   selF("status", "Statut", [["", "Sans statut"], ...STATUSES.map(s => [s, s])]);
   const trainers = [...new Set([...S.trainers.map(t => t.code), ...S.rows.map(x => x.trainer).filter(Boolean)])].sort();
-  f.append(el("datalist", { id: "trainerList" }, trainers.map(t => el("option", { value: t, label: trainerName(t) || null }))));
-  inp("trainer", "Intervenant", { list: "trainerList", placeholder: "RAN, PRI, MFA…" });
-  const locSel = el("select", { name: "location" }, [["", "—"], ["Distanciel", "💻 Distanciel"], ["Présentiel", "📍 Présentiel"]].map(([a, b]) => el("option", { value: a, text: b })));
-  locSel.value = locKind(v.location) || "";
-  f.append(el("label", {}, "Lieu", locSel));
-  inp("client", "Client");
+  selF("trainer", "Intervenant", [["", "—"], ...trainers.map(t => [t, trainerName(t) ? `${t} · ${trainerName(t)}` : t])]);
+  const locSel = selF("location", "Lieu", [["", "—"], ["Distanciel", "💻 Distanciel"], ["Présentiel", "📍 Présentiel"]], false, locKind(v.location) || "");
+  const clients = [...new Set([...S.clients.map(c => c.name), v.client].filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
+  selF("client", "Client", [["", "—"], ...clients.map(c => [c, c])]);
+  const addrDefault = v.address || (locKind(v.location) === "Présentiel" && !/^pr[ée]sentiel$/i.test(v.location || "") ? v.location : "");
+  const addr = el("input", { name: "address", value: addrDefault || "", placeholder: "ex. HPE, 5 rue Gaspard Monge, Puteaux" });
+  const addrLab = lab("Adresse (visible au survol de « Présentiel »)", addr, true);
   const pax = inp("pax", "PAX (participants)", { type: "number", min: "0", inputmode: "numeric" });
   const rate = inp("rate_override", "Tarif/jour particulier (sinon automatique)", { type: "number", min: "0", step: "1" });
   const hint = el("div", { class: "hint" }); f.append(hint);
   const invoiced = el("input", { type: "checkbox", name: "invoiced", style: "width:auto" }); invoiced.checked = !!v.invoiced;
-  f.append(el("label", {}, "Facturé", el("span", { style: "display:flex;align-items:center;gap:6px;color:var(--ink);font-size:14px;padding:8px 0" }, invoiced, "oui")));
+  lab("Facturé", el("span", { style: "display:flex;align-items:center;gap:6px;color:var(--ink);font-size:14px;padding:8px 0" }, invoiced, "oui"));
   inp("invoice_no", "N° facture", { placeholder: "FC26…" });
   inp("quote_ref", "Devis / PO / BDC");
   inp("managed_by", "Géré par");
   const notes = el("textarea", { name: "notes" }); notes.value = v.notes || "";
-  f.append(el("label", { class: "full" }, "Notes", notes));
+  lab("Notes", notes, true);
 
+  const chosen = () => cat.find(c => c.code === courseSel.value);
+  const effTitle = () => { if (kind.value === "event" || courseSel.value === "__other") return title.value.trim();
+    const c = chosen(); if (!c) return ""; return (c.code === initCode && initSel === c.code && v.title) ? v.title : c.title; };
   const autoRate = () => {
-    const t = title.value || ""; const st = f.status.value; const p = pax.value === "" ? null : Number(pax.value);
+    const t = effTitle(); const st = f.status.value; const p = pax.value === "" ? null : Number(pax.value);
     if (/^annul/i.test(st)) return null;
     if (/intra/i.test(t)) return 890;
     if (/prépa|prepa|ttt/i.test(t)) return 650;
@@ -630,23 +710,30 @@ function openEditor(r, defaultDate){
   const upd = () => {
     const a = autoRate(); const r0 = rate.value === "" ? a : Number(rate.value); const d = Number(days.value) || 0;
     hint.textContent = `Tarif automatique : ${a != null ? euro(a) + "/j" : "—"}` + (r0 != null && d ? ` · Montant : ${euro(r0 * d)}` : "");
-    const sesOnly = kind.value === "session";
-    f.querySelectorAll("[name=status],[name=trainer],[name=pax],[name=rate_override],[name=invoiced],[name=invoice_no],[name=quote_ref],[name=client],[name=location],[name=managed_by],[name=code]")
-      .forEach(x => x.closest("label").classList.toggle("hidden", !sesOnly));
-    hint.classList.toggle("hidden", !sesOnly);
+    const ses = kind.value === "session"; const free = !ses || courseSel.value === "__other";
+    courseLab.classList.toggle("hidden", !ses);
+    titleLab.classList.toggle("hidden", !free);
+    title.required = free;
+    titleLab.firstChild.textContent = ses ? "Intitulé" : "Intitulé du jour (ex. Vacances de Noël)";
+    code.closest("label").classList.toggle("hidden", !ses || !free);
+    f.querySelectorAll("[name=status],[name=trainer],[name=pax],[name=rate_override],[name=invoiced],[name=invoice_no],[name=quote_ref],[name=client],[name=location],[name=managed_by]")
+      .forEach(x => x.closest("label").classList.toggle("hidden", !ses));
+    addrLab.classList.toggle("hidden", !ses || locSel.value !== "Présentiel");
+    hint.classList.toggle("hidden", !ses);
   };
-  title.addEventListener("change", () => {
-    const c = S.courses.find(c => c.title === title.value);
-    if (c){ if (!code.value) code.value = c.code || ""; if (c.days) days.value = c.days; }
+  courseSel.addEventListener("change", () => {
+    const c = chosen();
+    if (c && c.days) days.value = c.days;
+    if (courseSel.value === "__other" && !title.value) title.focus();
     upd();
   });
-  [pax, rate, days, f.status, kind, title].forEach(x => x.addEventListener("input", upd));
+  [pax, rate, days, f.status, kind, title, locSel].forEach(x => x.addEventListener("input", upd));
 
   const delBtn = !isNew ? el("button", { type: "button", class: "btn danger", text: "Supprimer", onclick: async () => {
-    if (!confirm(`Supprimer « ${v.title} » ? Cette action est définitive.`)) return;
+    if (!confirm(`Supprimer « ${courseText(v)} » ? Cette action est définitive.`)) return;
     try { await api.remove(v.id); S.rows = S.rows.filter(x => x.id !== v.id); ov.remove(); render(); toast("Session supprimée"); } catch (e) { toast("Erreur : " + e.message); }
   } }) : null;
-  const dupBtn = !isNew ? el("button", { type: "button", class: "btn", text: "Dupliquer", onclick: () => { ov.remove(); const c = { ...v }; delete c.id; c.invoiced = false; c.invoice_no = ""; c.status = null; openEditorWith(c); } }) : null;
+  const dupBtn = !isNew ? el("button", { type: "button", class: "btn", text: "Dupliquer", onclick: () => { ov.remove(); const c = { ...v }; delete c.id; c.invoiced = false; c.invoice_no = ""; c.status = null; openEditor(c, null, true); } }) : null;
   f.append(el("div", { class: "actions full", style: "grid-column:1/-1" }, delBtn, dupBtn, el("span", { class: "sp" }),
     el("button", { type: "button", class: "btn", text: "Annuler", onclick: () => ov.remove() }),
     el("button", { type: "submit", class: "btn primary", text: isNew ? "Créer" : "Enregistrer" })));
@@ -656,11 +743,17 @@ function openEditor(r, defaultDate){
     const fd = new FormData(f);
     const num = k => { const x = fd.get(k); return x === null || x === "" ? null : Number(x); };
     const txt = k => { const x = (fd.get(k) || "").toString().trim(); return x || null; };
-    const row = { kind: fd.get("kind"), title: txt("title"), code: txt("code"), start_date: fd.get("start_date"), days: num("days") || 1,
-      status: txt("status"), trainer: txt("trainer"), location: (txt("location") && txt("location") === locKind(v.location)) ? v.location : txt("location"), client: txt("client"),
+    const ses = fd.get("kind") === "session";
+    let t = effTitle() || null, c = txt("code");
+    if (ses && courseSel.value && courseSel.value !== "__other") c = courseSel.value;
+    if (ses && !courseSel.value){ toast("Choisis un cours dans la liste"); return; }
+    const loc = txt("location");
+    const row = { kind: fd.get("kind"), title: t, code: c ? c.toUpperCase() : null, start_date: fd.get("start_date"), days: num("days") || 1,
+      status: txt("status"), trainer: txt("trainer"), location: (loc && loc === locKind(v.location)) ? v.location : loc, client: txt("client"),
+      address: loc === "Présentiel" ? txt("address") : null,
       pax: num("pax") === null ? null : Math.round(num("pax")), rate_override: num("rate_override"), invoiced: invoiced.checked,
       invoice_no: txt("invoice_no"), quote_ref: txt("quote_ref"), managed_by: txt("managed_by"), notes: txt("notes") };
-    if (row.kind === "event"){ Object.assign(row, { status: null, trainer: null, pax: null, rate_override: null, invoiced: false, code: null }); }
+    if (!ses){ Object.assign(row, { status: null, trainer: null, pax: null, rate_override: null, invoiced: false, code: null, location: null, address: null }); }
     try {
       const saved = isNew ? await api.create(row) : await api.update(v.id, row);
       upsertLocal(saved); ov.remove(); periodOptions(); render(); toast(isNew ? "Session créée" : "Enregistré");
@@ -673,16 +766,167 @@ function openEditor(r, defaultDate){
     dr.append(lg);
   }
   ov.append(dr); document.body.append(ov); upd();
-  setTimeout(() => (isNew ? title : null)?.focus(), 50);
+  setTimeout(() => (isNew && !r ? courseSel : null)?.focus(), 50);
 }
-function openEditorWith(v){ openEditor(null); const f = document.querySelector(".drawer form"); for (const [k, val] of Object.entries(v)){ if (f[k] && f[k].type !== "checkbox") f[k].value = (k === "location" ? locKind(val) : val) ?? ""; } f.title.dispatchEvent(new Event("input")); }
+
+/* ---------- listes : cours, clients, paramètres ---------- */
+const ADMIN = ["courses", "clients", "settings"];
+function drawer(titleText, buildForm, onSave, onDelete){
+  const ov = el("div", { class: "overlay", onclick: e => { if (e.target === ov) ov.remove(); } });
+  const f = el("form", { class: "f" });
+  buildForm(f);
+  f.append(el("div", { class: "actions full" },
+    onDelete ? el("button", { type: "button", class: "btn danger", text: "Supprimer", onclick: async () => { if (await onDelete()) ov.remove(); } }) : null,
+    el("span", { class: "sp" }),
+    el("button", { type: "button", class: "btn", text: "Annuler", onclick: () => ov.remove() }),
+    el("button", { type: "submit", class: "btn primary", text: "Enregistrer" })));
+  f.addEventListener("submit", async e => { e.preventDefault(); try { if (await onSave(new FormData(f), f) !== false){ ov.remove(); render(); toast("Enregistré"); } } catch (err) { toast("Erreur : " + (err.message || err)); } });
+  ov.append(el("div", { class: "drawer" }, el("h3", {}, titleText, el("button", { type: "button", text: "×", onclick: () => ov.remove() })), f));
+  document.body.append(ov);
+  setTimeout(() => f.querySelector("input")?.focus(), 50);
+}
+const field = (f, label, input, full) => { f.append(el("label", { class: full ? "full" : null }, label, input)); return input; };
+
+function renderCourses(){
+  const box = $("#content"); box.replaceChildren();
+  const q = S.q.toLowerCase();
+  const used = {}; S.rows.forEach(r => { const c = (r.code || courseParts(r).code || "").toUpperCase(); if (c) used[c] = (used[c] || 0) + 1; });
+  const list = [...S.courses].filter(c => !q || `${c.code} ${c.title}`.toLowerCase().includes(q)).sort((a, b) => a.title.localeCompare(b.title, "fr"));
+  box.append(el("p", { class: "muted", text: `${list.length} cours dans le catalogue. Ce sont ceux proposés dans la liste déroulante d'une session.` }));
+  const tb = el("table", { class: "tbl admin" });
+  tb.append(el("thead", {}, el("tr", {}, ["Cours", "Code", "Jours", "Sessions", ""].map((h, i) => el("th", { class: [2, 3].includes(i) ? "num" : null, text: h })))));
+  const body = el("tbody");
+  list.forEach(c => body.append(el("tr", { class: "row", onclick: () => editCourse(c) },
+    el("td", { class: "title" }, el("b", { text: c.title })), el("td", { class: "muted", text: c.code }),
+    el("td", { class: "num", text: c.days ?? "" }), el("td", { class: "num muted", text: used[c.code] || "" }),
+    el("td", { class: "act" }, el("button", { class: "ibtn", title: "Modifier", text: "✎" })))));
+  tb.append(body); box.append(el("div", { class: "admin-wrap" }, tb));
+}
+function editCourse(c){
+  const isNew = !c; let t, code, days;
+  drawer(isNew ? "Nouveau cours" : "Modifier le cours", f => {
+    t = field(f, "Intitulé", el("input", { name: "title", required: true, value: c?.title || "", placeholder: "ex. Managing HPE StoreOnce Backup Solutions" }), true);
+    code = field(f, "Code", el("input", { name: "code", required: true, value: c?.code || "", placeholder: "ex. HK766S", style: "text-transform:uppercase" }));
+    days = field(f, "Durée (jours)", el("input", { name: "days", type: "number", min: "0.5", step: "0.5", value: c?.days ?? "" }));
+    f.append(el("div", { class: "hint", text: "Les sessions déjà planifiées gardent leur intitulé. Le nouvel intitulé s'applique aux prochaines sessions choisies dans la liste." }));
+  }, async fd => {
+    const row = { title: fd.get("title").trim(), code: fd.get("code").trim().toUpperCase(), days: fd.get("days") === "" ? null : Number(fd.get("days")) };
+    if (S.courses.some(x => x.code === row.code && x !== c)){ toast("Ce code existe déjà"); return false; }
+    const saved = await api.upsert("courses", row, "code", isNew ? null : c.code);
+    S.courses = S.courses.filter(x => x !== c); S.courses.push(saved);
+  }, isNew ? null : async () => {
+    if (!confirm(`Retirer « ${c.title} » du catalogue ? Les sessions déjà planifiées ne changent pas.`)) return false;
+    await api.del("courses", "code", c.code); S.courses = S.courses.filter(x => x !== c); render(); toast("Cours retiré"); return true;
+  });
+}
+
+function renderClients(){
+  const box = $("#content"); box.replaceChildren();
+  const count = {}; S.rows.forEach(r => { if (r.client) count[r.client] = (count[r.client] || 0) + 1; });
+  box.append(el("p", { class: "muted", text: "Clients proposés dans une session. Avec un logo, le tableau affiche le logo à la place du nom." }));
+  const g = el("div", { class: "ccards" });
+  S.clients.filter(c => !S.q || c.name.toLowerCase().includes(S.q.toLowerCase())).forEach(c => g.append(el("div", { class: "ccard", onclick: () => editClient(c) },
+    el("div", { class: "clogo" }, c.logo ? el("img", { src: c.logo, alt: c.name }) : el("span", { class: "ph", text: c.name })),
+    el("div", {}, el("b", { text: c.name }), el("div", { class: "muted", style: "font-size:12px", text: `${count[c.name] || 0} session(s)` + (c.logo ? (c.show_name ? " · logo + nom" : " · logo seul") : " · sans logo") })))));
+  box.append(g);
+}
+function editClient(c){
+  const isNew = !c; let logo = c?.logo || null;
+  drawer(isNew ? "Nouveau client" : "Modifier le client", f => {
+    field(f, "Nom", el("input", { name: "name", required: true, value: c?.name || "" }), true);
+    const prev = el("div", { class: "clogo" });
+    const showPrev = () => prev.replaceChildren(logo ? el("img", { src: logo }) : el("span", { class: "muted", text: "Pas de logo" }));
+    showPrev();
+    const file = el("input", { type: "file", accept: "image/*", style: "display:none", onchange: async e => { const fl = e.target.files[0]; if (!fl) return; logo = await readImage(fl, 400, 120); showPrev(); } });
+    f.append(el("div", { class: "full" }, el("div", { style: "font-size:12px;color:var(--muted);margin-bottom:6px", text: "Logo" }),
+      el("div", { class: "logoprev" }, prev, el("button", { type: "button", class: "btn", text: "Choisir une image…", onclick: () => file.click() }),
+        el("button", { type: "button", class: "btn danger", text: "Retirer", onclick: () => { logo = null; showPrev(); } }), file)));
+    const sn = el("input", { type: "checkbox", name: "show_name", style: "width:auto" }); sn.checked = c ? !!c.show_name : false;
+    f.append(el("label", { class: "full" }, "Affichage", el("span", { style: "display:flex;align-items:center;gap:6px;color:var(--ink);font-size:14px;padding:6px 0" }, sn, "Afficher aussi le nom à côté du logo")));
+  }, async (fd) => {
+    const row = { name: fd.get("name").trim(), logo, show_name: fd.get("show_name") === "on" };
+    if (S.clients.some(x => x.name === row.name && x !== c)){ toast("Ce client existe déjà"); return false; }
+    const saved = await api.upsert("clients", row, "name", isNew ? null : c.name);
+    if (!isNew && c.name !== row.name){ await api.renameClient(c.name, row.name); S.rows.forEach(r => { if (r.client === c.name) r.client = row.name; }); }
+    S.clients = S.clients.filter(x => x !== c); S.clients.push(saved); S.clients.sort((a, b) => a.name.localeCompare(b.name, "fr"));
+  }, isNew ? null : async () => {
+    if (!confirm(`Retirer « ${c.name} » de la liste ? Les sessions existantes gardent ce nom.`)) return false;
+    await api.del("clients", "name", c.name); S.clients = S.clients.filter(x => x !== c); render(); toast("Client retiré"); return true;
+  });
+}
+
+const PRESETS = ["#0b5cab", "#01a982", "#7c3aed", "#0f766e", "#c2410c", "#be123c", "#334155"];
+function renderSettings(){
+  const box = $("#content"); box.replaceChildren();
+  const a = { ...S.app };
+  // Apparence
+  const p1 = el("div", { class: "panel" }, el("h3", { text: "Apparence" }));
+  const f = el("form", { class: "f" });
+  const name = field(f, "Nom de l'application", el("input", { value: a.name || "" }), true);
+  const color = el("input", { type: "color", value: a.color || "#0b5cab", style: "width:44px;height:32px;padding:0;border:0;background:none" });
+  const sw = el("div", { class: "swatches" });
+  const drawSw = () => { sw.replaceChildren(...PRESETS.map(c => el("button", { type: "button", class: "sw" + (c === color.value ? " on" : ""), style: `background:${c}`, onclick: () => { color.value = c; preview(); } })), color); };
+  const preview = () => { document.documentElement.style.setProperty("--brand", color.value); drawSw(); };
+  color.addEventListener("input", preview); drawSw();
+  f.append(el("div", { class: "full" }, el("div", { style: "font-size:12px;color:var(--muted);margin-bottom:6px", text: "Couleur principale" }), sw));
+  let logo = a.logo; const img = el("img", { src: logo || "icon-192.png" });
+  const file = el("input", { type: "file", accept: "image/*", style: "display:none", onchange: async e => { const fl = e.target.files[0]; if (!fl) return; logo = await readImage(fl, 256, 256); img.src = logo; } });
+  f.append(el("div", { class: "full" }, el("div", { style: "font-size:12px;color:var(--muted);margin-bottom:6px", text: "Logo de l'application" }),
+    el("div", { class: "logoprev" }, img, el("button", { type: "button", class: "btn", text: "Choisir une image…", onclick: () => file.click() }),
+      el("button", { type: "button", class: "btn danger", text: "Logo d'origine", onclick: () => { logo = null; img.src = "icon-192.png"; } }), file)));
+  f.append(el("div", { class: "actions full" }, el("span", { class: "sp" }), el("button", { type: "submit", class: "btn primary", text: "Enregistrer l'apparence" })));
+  f.addEventListener("submit", async e => { e.preventDefault();
+    const nv = { name: name.value.trim() || "Formations MYEL", color: color.value, logo };
+    try { await api.saveApp(nv); S.app = nv; applyApp(); toast("Apparence enregistrée"); } catch (err) { toast("Erreur : " + (err.message || err)); } });
+  p1.append(f);
+  // Intervenants
+  const p2 = el("div", { class: "panel" }, el("h3", {}, "Intervenants ", el("button", { class: "btn", style: "float:right;padding:5px 10px", text: "+ Ajouter", onclick: () => editTrainer(null) })));
+  const cnt = {}; S.rows.forEach(r => { if (r.trainer) cnt[r.trainer] = (cnt[r.trainer] || 0) + 1; });
+  const tb = el("table", { class: "tbl admin", style: "border-left-width:1px" });
+  tb.append(el("thead", {}, el("tr", {}, ["Code", "Nom complet (affiché au survol)", "Sessions", ""].map((h, i) => el("th", { class: i === 2 ? "num" : null, text: h })))));
+  const body = el("tbody");
+  S.trainers.forEach(t => body.append(el("tr", { class: "row", onclick: () => editTrainer(t) }, el("td", {}, el("span", { class: "who", text: t.code })), el("td", { text: t.name || "—" }),
+    el("td", { class: "num muted", text: cnt[t.code] || "" }), el("td", { class: "act" }, el("button", { class: "ibtn", text: "✎" })))));
+  tb.append(body); p2.append(el("div", { class: "admin-wrap" }, tb));
+  // Raccourcis (utile sur téléphone)
+  const p3 = el("div", { class: "panel" }, el("h3", { text: "Listes" }), el("div", { class: "swatches" },
+    el("button", { class: "btn", text: "📚 Catalogue des cours", onclick: () => go("courses") }), el("button", { class: "btn", text: "🏢 Clients", onclick: () => go("clients") })));
+  box.append(p1, p2, p3);
+}
+function editTrainer(t){
+  const isNew = !t;
+  drawer(isNew ? "Nouvel intervenant" : "Modifier l'intervenant", f => {
+    field(f, "Code (court)", el("input", { name: "code", required: true, value: t?.code || "", placeholder: "ex. RAN", style: "text-transform:uppercase" }));
+    field(f, "Nom complet", el("input", { name: "name", value: t?.name || "", placeholder: "ex. Romain Anziani" }));
+    if (!isNew) f.append(el("div", { class: "hint", text: "Changer le code ne modifie pas les sessions déjà planifiées." }));
+  }, async fd => {
+    const row = { code: fd.get("code").trim().toUpperCase(), name: fd.get("name").trim() || null };
+    if (S.trainers.some(x => x.code === row.code && x !== t)){ toast("Ce code existe déjà"); return false; }
+    const saved = await api.upsert("trainers", row, "code", isNew ? null : t.code);
+    S.trainers = S.trainers.filter(x => x !== t); S.trainers.push(saved); S.trainers.sort((a, b) => a.code.localeCompare(b.code));
+  }, isNew ? null : async () => {
+    if (!confirm(`Retirer ${t.code} de la liste ? Les sessions existantes ne changent pas.`)) return false;
+    await api.del("trainers", "code", t.code); S.trainers = S.trainers.filter(x => x !== t); render(); return true;
+  });
+}
+function go(view){ S.view = view; render(); $("#content").scrollTop = 0; }
 
 /* ---------- rendu général ---------- */
-const TITLES = { planning: "Planning", kanban: "Kanban", calendar: "Calendrier", billing: "À facturer" };
+const TITLES = { planning: "Planning", kanban: "Kanban", calendar: "Calendrier", billing: "À facturer", courses: "Catalogue des cours", clients: "Clients", settings: "Paramètres" };
 function render(){
   document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === S.view));
   $("#viewTitle").textContent = TITLES[S.view];
-  $("#period").classList.toggle("hidden", S.view === "calendar" || S.view === "billing");
+  const adm = ADMIN.includes(S.view);
+  document.querySelectorAll('.tabbar [data-view="settings"]').forEach(b => b.classList.toggle("on", adm));
+  $("#period").classList.toggle("hidden", adm || S.view === "calendar" || S.view === "billing");
+  $("#q").classList.toggle("hidden", S.view === "settings");
+  $("#q").placeholder = S.view === "courses" ? "Rechercher un cours ou un code…" : S.view === "clients" ? "Rechercher un client…" : "Rechercher un cours, un code, un client…";
+  $("#addBtn").textContent = S.view === "courses" ? "+ Nouveau cours" : S.view === "clients" ? "+ Nouveau client" : "+ Nouvelle session";
+  $("#addBtn").classList.toggle("hidden", S.view === "settings");
+  $("#fab").classList.toggle("hidden", S.view === "settings");
+  $("#filters").classList.toggle("hidden", adm); $("#stats").classList.toggle("hidden", adm);
+  if (adm){ document.querySelectorAll("[data-badge]").forEach(b => { const n = toBill().length; b.textContent = n; b.classList.toggle("hidden", !n); });
+    return S.view === "courses" ? renderCourses() : S.view === "clients" ? renderClients() : renderSettings(); }
   renderFilters();
   const list = visible();
   renderStats(list);
@@ -694,8 +938,9 @@ function render(){
 
 /* ---------- démarrage ---------- */
 async function loadAll(){
-  const [rows, courses, trainers] = await Promise.all([api.list(), api.courses(), api.trainers()]);
-  S.rows = sortRows(rows.map(enrich)); S.courses = courses; S.trainers = trainers;
+  const [rows, courses, trainers, clients, app] = await Promise.all([api.list(), api.courses(), api.trainers(), api.clients(), api.app()]);
+  S.rows = sortRows(rows.map(enrich)); S.courses = courses; S.trainers = trainers; S.clients = clients;
+  if (app){ S.app = { ...S.app, ...app }; applyApp(); }
   periodOptions(); render();
 }
 function showApp(){
@@ -707,18 +952,21 @@ function showLogin(msg){
   if (msg) $("#loginText").textContent = msg;
 }
 
-document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => { S.view = b.dataset.view; render(); $("#content").scrollTop = 0; }));
+document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => { if (ADMIN.includes(b.dataset.view) !== ADMIN.includes(S.view)){ S.q = ""; $("#q").value = ""; } go(b.dataset.view); }));
 $("#period").addEventListener("change", e => { S.period = e.target.value; render(); });
 $("#q").addEventListener("input", e => { S.q = e.target.value.trim(); render(); });
-$("#addBtn").addEventListener("click", () => openEditor(null));
-$("#fab").addEventListener("click", () => openEditor(null));
+const addAction = () => S.view === "courses" ? editCourse(null) : S.view === "clients" ? editClient(null) : openEditor(null);
+$("#addBtn").addEventListener("click", addAction);
+$("#fab").addEventListener("click", addAction);
 document.addEventListener("keydown", e => { if (e.key === "Escape"){ closeMenus(); document.querySelector(".overlay")?.remove(); } });
 
+try { const c = JSON.parse(localStorage.getItem("app-settings") || "null"); if (c){ S.app = { ...S.app, ...c }; applyApp(); } } catch {}
 async function start(){
   if (window.__TEST_DB__){ // mode test local, sans serveur
     const db = window.__TEST_DB__;
     Object.assign(api, {
-      list: async () => db.sessions.map(r => ({ ...r })), courses: async () => db.courses, trainers: async () => db.trainers,
+      list: async () => db.sessions.map(r => ({ ...r })), courses: async () => db.courses, trainers: async () => db.trainers, clients: async () => db.clients || [], app: async () => db.app || null, saveApp: async v => { db.app = v; },
+      upsert: async (t, row) => ({ ...row }), del: async () => {}, renameClient: async () => {},
       create: async row => { const r = { ...row, id: crypto.randomUUID(), rate: null }; db.sessions.push(r); return testRate(r); },
       update: async (id, p) => { const r = db.sessions.find(x => x.id === id); Object.assign(r, p); return testRate({ ...r }); },
       remove: async id => { db.sessions = db.sessions.filter(x => x.id !== id); }, log: async () => []
