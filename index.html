@@ -107,6 +107,8 @@ body.nobill .bill{display:none!important}
 .vactag b{font-weight:600}
 .card.vac{border:1px dashed #f59e0b;background:color-mix(in srgb,#f59e0b 10%,var(--panel));color:#92400e;cursor:default}
 @media (prefers-color-scheme: dark){ .tbl tr.hol td,.card.hol{color:#fca5a5} .tbl tr.vac td,.card.vac{color:#fcd34d} }
+.wvac{margin-left:10px;background:color-mix(in srgb,#f59e0b 18%,var(--panel));color:#92400e;border-radius:999px;padding:1px 9px;font-weight:600;text-transform:none;letter-spacing:0}
+@media (prefers-color-scheme: dark){ .wvac{color:#fcd34d} }
 .warn{display:inline-block;margin-left:6px;color:#b45309;font-weight:700;cursor:help}
 .grid .day.hol{background:color-mix(in srgb,#dc2626 8%,var(--panel))}
 .grid .day.vac{background:color-mix(in srgb,#f59e0b 9%,var(--panel))}
@@ -401,7 +403,8 @@ function enrich(r){
   r._amount = (r.kind === "session" && r.rate != null) ? Number(r.rate) * (Number(r.days) || 0) : 0;
   return r;
 }
-const sortRows = a => a.sort((x, y) => x._start - y._start || (x.title || "").localeCompare(y.title || ""));
+const KRANK = { vacation: 0, holiday: 1, event: 2, session: 3 };
+const sortRows = a => a.sort((x, y) => x._start - y._start || (KRANK[x.kind] ?? 3) - (KRANK[y.kind] ?? 3) || (x.title || "").localeCompare(y.title || ""));
 
 /* ---------- accès aux données ---------- */
 let sb = null;
@@ -469,7 +472,21 @@ function matches(r){
   }
   return true;
 }
-const visible = () => sortRows([...S.rows.filter(r => !isImportedCal(r)), ...S.extra].filter(r => inPeriod(r) && matches(r)));
+// Un congé ou des vacances sur plusieurs semaines : une ligne par semaine
+function splitWeeks(r){
+  if (!(isLeave(r) || r.kind === "vacation") || mondayOf(r._start).getTime() === mondayOf(r._end).getTime()) return [r];
+  const segs = []; let mon = mondayOf(r._start);
+  while (mon <= r._end){
+    const fri = new Date(mon); fri.setDate(fri.getDate() + 4);
+    const a = r._start > mon ? new Date(r._start) : new Date(mon); const b = r._end < fri ? new Date(r._end) : fri;
+    while (!(a.getDay() % 6) && a <= b) a.setDate(a.getDate() + 1);
+    if (a <= b) segs.push({ ...r, _start: a, _end: b, _orig: r, _wd: workdaysBetween(a, b) });
+    mon = new Date(mon); mon.setDate(mon.getDate() + 7);
+  }
+  segs.forEach((x, i) => { x._seg = i + 1; x._segs = segs.length; });
+  return segs.length ? segs : [r];
+}
+const visible = () => sortRows([...S.rows.filter(r => !isImportedCal(r)), ...S.extra].flatMap(splitWeeks).filter(r => !(r.kind === "holiday" && !(r._start.getDay() % 6)) && inPeriod(r) && matches(r)));
 const toBill = () => S.rows.filter(r => r.kind === "session" && r.status === "Confirmé" && !r.invoiced && r._end < today0());
 
 function renderFilters(){
@@ -522,8 +539,7 @@ function paxInput(r){
     onchange: e => { const v = e.target.value === "" ? null : Math.max(0, parseInt(e.target.value, 10)); save(r.id, { pax: v }); } });
 }
 function whenText(r){
-  const n = Number(r.days) || 0;
-  return n > 1 ? `${fmtDay(r._start)} → ${fmtDay(r._end)}` : fmtDay(r._start);
+  return r._end > r._start ? `${fmtDay(r._start)} → ${fmtDay(r._end)}` : fmtDay(r._start);
 }
 
 /* ---------- vue Planning ---------- */
@@ -542,7 +558,7 @@ function renderPlanning(list){
     if (mk !== lastM){ lastM = mk; cards.append(el("div", { class: "mmonth", style: `--mc:${MONTH_COLORS[r._start.getMonth()]}`, text: `${MONTHS[r._start.getMonth()]} ${r._start.getFullYear()}` })); lastW = null; }
     const mon = mondayOf(r._start).getTime();
     if (mon !== lastW){ lastW = mon; const fri = new Date(mon); fri.setDate(fri.getDate() + 4);
-      cards.append(el("div", { class: "mweek" + (mon === thisMon ? " now" : ""), text: `Sem. ${isoWeek(r._start)} · ${fmtShort(new Date(mon))} – ${fmtShort(fri)}${mon === thisMon ? " · cette semaine" : ""}` })); }
+      cards.append(el("div", { class: "mweek" + (mon === thisMon ? " now" : "") }, `Sem. ${isoWeek(r._start)} · ${fmtShort(new Date(mon))} – ${fmtShort(fri)}${mon === thisMon ? " · cette semaine" : ""}`, weekVac(mon))); }
     const c = card(r); c.style.setProperty("--mc", MONTH_COLORS[r._start.getMonth()]); cards.append(c);
   }
 
@@ -562,12 +578,12 @@ function renderPlanning(list){
     for (const r of rows){
       const mon = mondayOf(r._start).getTime();
       if (mon !== lw){ lw = mon; const fri = new Date(mon); fri.setDate(fri.getDate() + 4);
-        body.append(el("tr", { class: "wk" }, el("td", { colspan: 12, text: `Semaine ${isoWeek(r._start)} · ${fmtShort(new Date(mon))} – ${fmtShort(fri)}${mon === thisMon ? " · cette semaine" : ""}` }))); }
+        body.append(el("tr", { class: "wk" }, el("td", { colspan: 12 }, `Semaine ${isoWeek(r._start)} · ${fmtShort(new Date(mon))} – ${fmtShort(fri)}${mon === thisMon ? " · cette semaine" : ""}`, weekVac(mon)))); }
       if (r.kind === "holiday"){ body.append(el("tr", { class: "hol" }, el("td", { text: fmtDay(r._start) }), el("td", { colspan: 11 }, holEl(r)))); continue; }
-      if (r.kind === "vacation"){ body.append(el("tr", { class: "vac" }, el("td", { text: fmtDay(r._start) }), el("td", { colspan: 11 }, vacEl(r)))); continue; }
+      if (r.kind === "vacation"){ body.append(el("tr", { class: "vac" }, el("td", { text: whenText(r) }), el("td", { colspan: 11 }, vacEl(r)))); continue; }
       if (r.kind === "event"){
         const lv = isLeave(r);
-        body.append(el("tr", { class: "row ev" + (lv ? " lv" : ""), onclick: () => openEditor(r) }, el("td", { text: whenText(r) }), el("td", { colspan: 11 }, lv ? leaveEl(r) : r.title)));
+        body.append(el("tr", { class: "row ev" + (lv ? " lv" : ""), onclick: () => openEditor(r._orig || r) }, el("td", { text: whenText(r) }), el("td", { colspan: 11 }, lv ? leaveEl(r) : r.title)));
         continue;
       }
       body.append(el("tr", { class: "row" + (r._end < t0 ? " past" : ""), onclick: () => openEditor(r) },
@@ -594,7 +610,7 @@ function renderPlanning(list){
 function card(r){
   if (r.kind === "holiday") return el("div", { class: "card hol" }, holEl(r), el("span", { class: "muted", text: " · " + fmtDay(r._start) }));
   if (r.kind === "vacation") return el("div", { class: "card vac" }, vacEl(r));
-  if (r.kind === "event") return isLeave(r) ? el("div", { class: "card lv", onclick: () => openEditor(r) }, el("div", { class: "l1" }, el("span", { text: whenText(r) })), leaveEl(r))
+  if (r.kind === "event") return isLeave(r) ? el("div", { class: "card lv", onclick: () => openEditor(r._orig || r) }, el("div", { class: "l1" }, el("span", { text: whenText(r) })), leaveEl(r))
     : el("div", { class: "card ev", onclick: () => openEditor(r), text: `${whenText(r)} · ${r.title}` });
   const c = el("div", { class: "card" + (r._end < today0() ? " past" : ""), style: `border-left-color:${ST_COLOR[r.status] || "var(--s-none)"}`, onclick: () => openEditor(r),
     draggable: S.view === "kanban" ? "true" : null });
@@ -814,9 +830,11 @@ const isLeave = r => r.kind === "event" && (/^cong/i.test(r.title || "") || (r.t
 function workdaysBetween(a, b){ let n = 0; const d = new Date(a); while (d <= b){ if (d.getDay() % 6) n++; d.setDate(d.getDate() + 1); } return n; }
 function leaveEl(r){
   const who = r.trainer ? (trainerName(r.trainer) || r.trainer) : (r.title || "").replace(/^cong[ée]s?\s*/i, "");
-  const n = Number(r.days) || 1;
+  const o = r._orig || r; const n = r._orig ? r._wd : (Number(r.days) || 1);
   return el("span", { class: "leave" }, el("span", { class: "flag", text: "🌴 CONGÉ" }), who ? el("b", { text: who }) : null,
-    el("span", { text: `${leaveRange(r)} · ${n} jour${n > 1 ? "s" : ""}` }), r.notes ? el("span", { class: "muted", text: "· " + r.notes }) : null);
+    el("span", { text: r._orig ? `${n} jour${n > 1 ? "s" : ""} · semaine ${r._seg} sur ${r._segs}` : `${leaveRange(r)} · ${n} jour${n > 1 ? "s" : ""}` }),
+    r._orig ? el("span", { class: "muted", text: `· congé complet ${leaveRange(o)}` }) : null,
+    r.notes ? el("span", { class: "muted", text: "· " + r.notes }) : null);
 }
 function openLeave(r){
   const isNew = !r;
@@ -920,8 +938,13 @@ function warnings(r){
 }
 const leaveRange = r => r._end > r._start ? `du ${fmtDay(r._start)} au ${fmtDay(r._end)}` : `le ${fmtDay(r._start)}`;
 function warnEl(r){ const w = warnings(r); return w.length ? el("span", { class: "warn", "data-tip": w.join(" · "), title: w.join("\n"), text: "⚠" }) : null; }
+function weekVac(mon){
+  const m = new Date(mon), f = new Date(mon); f.setDate(f.getDate() + 4);
+  const v = null;
+  return v ? el("span", { class: "wvac", title: `${v.title} · zone ${v.zone} · ${leaveRange(v)}`, text: `🏖 ${v.title} (zone ${v.zone})` }) : null;
+}
 function holEl(r){ return el("span", { class: "holtag" }, el("span", { class: "flag", text: "FÉRIÉ" }), " " + r.title); }
-function vacEl(r){ return el("span", { class: "vactag" }, "🏖 ", el("b", { text: r.title }), ` · zone ${r.zone} · ${leaveRange(r)}`); }
+function vacEl(r){ const o = r._orig || r; return el("span", { class: "vactag" }, "🏖 ", el("b", { text: r.title }), ` · zone ${r.zone} · ` + (r._orig ? `semaine ${r._seg} sur ${r._segs} · vacances ${leaveRange(o)}` : leaveRange(o))); }
 
 /* ---------- listes : cours, clients, paramètres ---------- */
 const ADMIN = ["courses", "clients", "settings"];
