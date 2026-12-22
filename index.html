@@ -493,6 +493,17 @@ const api = {
   async renameClient(oldN, newN){ const { error } = await sb.from("sessions").update({ client: newN }).eq("client", oldN); if (error) throw error; },
   async saveZone(z){ const { error } = await sb.from("members").update({ school_zone: z }).eq("email", S.member.email); if (error) throw error; },
   async me(email){ const { data } = await sb.from("members").select("*").eq("email", email).maybeSingle(); return data; },
+  async dumpTable(t, key){
+    const out = []; let from = 0;
+    while (true){ const { data, error } = await sb.from(t).select("*").order(key).range(from, from + 999); if (error) throw error; out.push(...data); if (data.length < 1000) break; from += 1000; }
+    return out;
+  },
+  async restoreTable(t, key, rows, replace){
+    for (let i = 0; i < rows.length; i += 200){ const { error } = await sb.from(t).upsert(rows.slice(i, i + 200), { onConflict: key }); if (error) throw error; }
+    if (replace){ const keep = new Set(rows.map(r => r[key])); const cur = await api.dumpTable(t, key); const gone = cur.map(r => r[key]).filter(k => !keep.has(k));
+      for (let i = 0; i < gone.length; i += 100){ const { error } = await sb.from(t).delete().in(key, gone.slice(i, i + 100)); if (error) throw error; } return gone.length; }
+    return 0;
+  },
   async log(id){ const { data } = await sb.from("session_log").select("at,by_email,action").eq("session_id", id).order("at", { ascending: false }).limit(8); return data || []; },
 };
 
@@ -1263,7 +1274,12 @@ function renderSettings(){
   // Raccourcis (utile sur téléphone)
   const p3 = el("div", { class: "panel" }, el("h3", { text: "Listes" }), el("div", { class: "swatches" },
     el("button", { class: "btn", text: "📊 Tableau de bord", onclick: () => go("dashboard") }), el("button", { class: "btn", text: "📚 Catalogue des cours", onclick: () => go("courses") }), el("button", { class: "btn", text: "🏢 Clients", onclick: () => go("clients") }), el("button", { class: "btn", text: "⬇ Exporter le planning", onclick: () => openExport() })));
-  box.append(pz, p1, p2, p3);
+  const p4 = S.billing ? el("div", { class: "panel" }, el("h3", { text: "Sauvegarde des données" }),
+    el("p", { class: "muted", style: "margin:0 0 10px;font-size:13px", text: "Une sauvegarde complète est faite automatiquement chaque nuit sur le SharePoint MYEL. Tu peux aussi en télécharger une ou restaurer un fichier ici." }),
+    el("div", { class: "swatches" },
+      el("button", { class: "btn", text: "⬇ Télécharger une sauvegarde", onclick: downloadBackup }),
+      el("button", { class: "btn", text: "⬆ Restaurer une sauvegarde…", onclick: pickRestore }))) : null;
+  box.append(...[pz, p1, p2, p3, p4].filter(Boolean));
 }
 function editTrainer(t){
   const isNew = !t;
@@ -1279,6 +1295,54 @@ function editTrainer(t){
   }, isNew ? null : async () => {
     if (!confirm(`Retirer ${t.code} de la liste ? Les sessions existantes ne changent pas.`)) return false;
     await api.del("trainers", "code", t.code); S.trainers = S.trainers.filter(x => x !== t); render(); return true;
+  });
+}
+/* ---------- sauvegarde / restauration ---------- */
+const BACKUP_TABLES = [["trainers", "code"], ["courses", "code"], ["clients", "name"], ["settings", "key"], ["sessions", "id"]];
+async function downloadBackup(){
+  try {
+    const tables = {}; for (const [t, k] of BACKUP_TABLES) tables[t] = await api.dumpTable(t, k);
+    const data = { app: "formations-myel", version: 1, exported_at: new Date().toISOString(), by: S.user?.email || null, tables };
+    const d = new Date(), stamp = `${iso(d)}_${String(d.getHours()).padStart(2, "0")}h${String(d.getMinutes()).padStart(2, "0")}`;
+    const blob = new Blob([JSON.stringify(data, null, 1)], { type: "application/json" });
+    const a = el("a", { href: URL.createObjectURL(blob), download: `Sauvegarde Formations MYEL ${stamp}.json` });
+    document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast(`Sauvegarde téléchargée (${tables.sessions.length} sessions)`);
+  } catch (e) { toast("Erreur : " + (e.message || e)); }
+}
+function pickRestore(){
+  const inp = el("input", { type: "file", accept: ".json,application/json", style: "display:none" });
+  inp.addEventListener("change", async () => {
+    const file = inp.files[0]; inp.remove(); if (!file) return;
+    let data; try { data = JSON.parse(await file.text()); } catch { return toast("Fichier illisible : ce n'est pas une sauvegarde"); }
+    if (data?.app !== "formations-myel" || !data.tables?.sessions) return toast("Ce fichier n'est pas une sauvegarde de Formations MYEL");
+    openRestore(data, file.name);
+  });
+  document.body.append(inp); inp.click();
+}
+function openRestore(data, fname){
+  const T = data.tables, when = data.exported_at ? new Date(data.exported_at) : null;
+  drawer("Restaurer une sauvegarde", f => {
+    f.append(el("div", { class: "full", style: "grid-column:1/-1;font-size:14px;line-height:1.5" },
+      el("div", {}, el("b", { text: fname })),
+      el("div", { class: "muted", text: when ? `Sauvegarde du ${dmy(when)} à ${String(when.getHours()).padStart(2, "0")}h${String(when.getMinutes()).padStart(2, "0")}` : "" }),
+      el("div", { text: `${T.sessions.length} sessions et congés · ${(T.courses || []).length} cours · ${(T.clients || []).length} clients · ${(T.trainers || []).length} intervenants` }),
+      el("div", { class: "muted", text: `Aujourd'hui dans l'appli : ${S.rows.length} sessions et congés.` })));
+    const mode = el("select", { name: "mode" }, el("option", { value: "merge", text: "Fusionner : remettre les lignes du fichier, sans rien supprimer" }), el("option", { value: "replace", text: "Remplacer : revenir exactement à l'état de la sauvegarde" }));
+    field(f, "Mode", mode, true);
+    f.append(el("p", { class: "muted full", style: "grid-column:1/-1;margin:2px 0 0;font-size:12px", text: "En mode Remplacer, les lignes créées après la sauvegarde sont supprimées. Télécharge d'abord une sauvegarde de l'état actuel par précaution." }));
+    setTimeout(() => { const b = f.querySelector('.actions button[type="submit"]'); if (b) b.textContent = "Restaurer"; }, 0);
+  }, async fd => {
+    const replace = fd.get("mode") === "replace";
+    if (!confirm(replace ? "Revenir exactement à l'état de cette sauvegarde ? Les lignes plus récentes seront supprimées." : "Remettre les lignes de cette sauvegarde dans l'appli ?")) return false;
+    let deleted = 0;
+    for (const [t, k] of BACKUP_TABLES){
+      const rows = (T[t] || []).map(r => { const c = { ...r }; if (t === "sessions") delete c.rate; return c; });
+      if (!rows.length && t !== "sessions") continue;
+      deleted += await api.restoreTable(t, k, rows, replace && t !== "settings");
+    }
+    await loadAll();
+    toast(`Restauration terminée${deleted ? ` · ${deleted} ligne(s) supprimée(s)` : ""}`);
   });
 }
 /* ---------- export du planning ---------- */
@@ -1469,7 +1533,9 @@ async function start(){
       upsert: async (t, row) => ({ ...row }), del: async () => {}, renameClient: async () => {},
       create: async row => { const r = { ...row, id: crypto.randomUUID(), rate: null }; db.sessions.push(r); return testRate(r); },
       update: async (id, p) => { const r = db.sessions.find(x => x.id === id); Object.assign(r, p); return testRate({ ...r }); },
-      remove: async id => { db.sessions = db.sessions.filter(x => x.id !== id); }, log: async () => []
+      remove: async id => { db.sessions = db.sessions.filter(x => x.id !== id); }, log: async () => [],
+      dumpTable: async t => (t === "settings" ? [{ key: "app", value: db.app || {} }] : db[t] || []).map(r => ({ ...r })),
+      restoreTable: async (t, k, rows, rep) => { if (t === "settings") return 0; const m = new Map((db[t] || []).map(r => [r[k], r])); rows.forEach(r => m.set(r[k], { ...m.get(r[k]), ...r })); let g = 0; if (rep){ const keep = new Set(rows.map(r => r[k])); for (const key of [...m.keys()]) if (!keep.has(key)){ m.delete(key); g++; } } db[t] = [...m.values()]; return g; }
     });
     S.user = { email: "test@myel.com" }; showApp(); await loadAll(); return;
   }
