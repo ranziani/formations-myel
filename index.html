@@ -504,6 +504,8 @@ const api = {
       for (let i = 0; i < gone.length; i += 100){ const { error } = await sb.from(t).delete().in(key, gone.slice(i, i + 100)); if (error) throw error; } return gone.length; }
     return 0;
   },
+  async listBackups(){ const { data, error } = await sb.rpc("list_backups"); if (error) throw error; return data || []; },
+  async getBackup(id){ const { data, error } = await sb.rpc("get_backup", { backup_id: id }); if (error) throw error; return data; },
   async log(id){ const { data } = await sb.from("session_log").select("at,by_email,action").eq("session_id", id).order("at", { ascending: false }).limit(8); return data || []; },
 };
 
@@ -1275,10 +1277,11 @@ function renderSettings(){
   const p3 = el("div", { class: "panel" }, el("h3", { text: "Listes" }), el("div", { class: "swatches" },
     el("button", { class: "btn", text: "📊 Tableau de bord", onclick: () => go("dashboard") }), el("button", { class: "btn", text: "📚 Catalogue des cours", onclick: () => go("courses") }), el("button", { class: "btn", text: "🏢 Clients", onclick: () => go("clients") }), el("button", { class: "btn", text: "⬇ Exporter le planning", onclick: () => openExport() })));
   const p4 = S.billing ? el("div", { class: "panel" }, el("h3", { text: "Sauvegarde des données" }),
-    el("p", { class: "muted", style: "margin:0 0 10px;font-size:13px", text: "Une sauvegarde complète est faite automatiquement chaque nuit sur le SharePoint MYEL. Tu peux aussi en télécharger une ou restaurer un fichier ici." }),
+    el("p", { class: "muted", style: "margin:0 0 10px;font-size:13px", text: "Une sauvegarde complète est faite automatiquement chaque nuit (vers 2 h) et gardée 30 jours. Tu peux aussi en télécharger une maintenant, ou restaurer un fichier." }),
     el("div", { class: "swatches" },
       el("button", { class: "btn", text: "⬇ Télécharger une sauvegarde", onclick: downloadBackup }),
-      el("button", { class: "btn", text: "⬆ Restaurer une sauvegarde…", onclick: pickRestore }))) : null;
+      el("button", { class: "btn", text: "⬆ Restaurer depuis un fichier…", onclick: pickRestore })),
+    autoBackupsEl()) : null;
   box.append(...[pz, p1, p2, p3, p4].filter(Boolean));
 }
 function editTrainer(t){
@@ -1299,6 +1302,20 @@ function editTrainer(t){
 }
 /* ---------- sauvegarde / restauration ---------- */
 const BACKUP_TABLES = [["trainers", "code"], ["courses", "code"], ["clients", "name"], ["settings", "key"], ["sessions", "id"]];
+function autoBackupsEl(){
+  const box = el("div", { style: "margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, el("span", { class: "muted", style: "font-size:13px", text: "Sauvegardes automatiques : chargement…" }));
+  api.listBackups().then(list => {
+    if (!list.length){ box.replaceChildren(el("span", { class: "muted", style: "font-size:13px", text: "Aucune sauvegarde automatique pour l'instant." })); return; }
+    const fmt = b => { const d = new Date(b.taken_at); return `${dmy(d)} à ${String(d.getHours()).padStart(2, "0")}h${String(d.getMinutes()).padStart(2, "0")} · ${b.sessions} sessions`; };
+    const sel = el("select", { class: "sel" }, list.map(b => el("option", { value: b.id, text: fmt(b) })));
+    const get = async () => { const d = await api.getBackup(Number(sel.value)); if (!d) throw new Error("sauvegarde introuvable"); return d; };
+    box.replaceChildren(el("span", { style: "font-size:13px", text: "Sauvegardes automatiques :" }), sel,
+      el("button", { class: "btn", text: "⬇ Télécharger", onclick: async () => { try { const d = await get(); const blob = new Blob([JSON.stringify(d, null, 1)], { type: "application/json" });
+        const a = el("a", { href: URL.createObjectURL(blob), download: `Sauvegarde Formations MYEL ${iso(new Date(d.exported_at))}.json` }); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); } catch (e) { toast("Erreur : " + (e.message || e)); } } }),
+      el("button", { class: "btn", text: "↺ Restaurer", onclick: async () => { try { const d = await get(); openRestore(d, "Sauvegarde automatique"); } catch (e) { toast("Erreur : " + (e.message || e)); } } }));
+  }).catch(e => box.replaceChildren(el("span", { class: "muted", style: "font-size:13px", text: "Sauvegardes automatiques indisponibles : " + (e.message || e) })));
+  return box;
+}
 async function downloadBackup(){
   try {
     const tables = {}; for (const [t, k] of BACKUP_TABLES) tables[t] = await api.dumpTable(t, k);
@@ -1328,7 +1345,7 @@ function openRestore(data, fname){
       el("div", { class: "muted", text: when ? `Sauvegarde du ${dmy(when)} à ${String(when.getHours()).padStart(2, "0")}h${String(when.getMinutes()).padStart(2, "0")}` : "" }),
       el("div", { text: `${T.sessions.length} sessions et congés · ${(T.courses || []).length} cours · ${(T.clients || []).length} clients · ${(T.trainers || []).length} intervenants` }),
       el("div", { class: "muted", text: `Aujourd'hui dans l'appli : ${S.rows.length} sessions et congés.` })));
-    const mode = el("select", { name: "mode" }, el("option", { value: "merge", text: "Fusionner : remettre les lignes du fichier, sans rien supprimer" }), el("option", { value: "replace", text: "Remplacer : revenir exactement à l'état de la sauvegarde" }));
+    const mode = el("select", { name: "mode" }, el("option", { value: "merge", text: "Fusionner (ne supprime rien)" }), el("option", { value: "replace", text: "Remplacer (état exact de la sauvegarde)" }));
     field(f, "Mode", mode, true);
     f.append(el("p", { class: "muted full", style: "grid-column:1/-1;margin:2px 0 0;font-size:12px", text: "En mode Remplacer, les lignes créées après la sauvegarde sont supprimées. Télécharge d'abord une sauvegarde de l'état actuel par précaution." }));
     setTimeout(() => { const b = f.querySelector('.actions button[type="submit"]'); if (b) b.textContent = "Restaurer"; }, 0);
@@ -1534,6 +1551,7 @@ async function start(){
       create: async row => { const r = { ...row, id: crypto.randomUUID(), rate: null }; db.sessions.push(r); return testRate(r); },
       update: async (id, p) => { const r = db.sessions.find(x => x.id === id); Object.assign(r, p); return testRate({ ...r }); },
       remove: async id => { db.sessions = db.sessions.filter(x => x.id !== id); }, log: async () => [],
+      listBackups: async () => [{ id: 1, taken_at: new Date().toISOString(), sessions: db.sessions.length }], getBackup: async () => ({ app: "formations-myel", version: 1, exported_at: new Date().toISOString(), tables: { sessions: db.sessions, courses: db.courses, clients: db.clients || [], trainers: db.trainers, settings: [] } }),
       dumpTable: async t => (t === "settings" ? [{ key: "app", value: db.app || {} }] : db[t] || []).map(r => ({ ...r })),
       restoreTable: async (t, k, rows, rep) => { if (t === "settings") return 0; const m = new Map((db[t] || []).map(r => [r[k], r])); rows.forEach(r => m.set(r[k], { ...m.get(r[k]), ...r })); let g = 0; if (rep){ const keep = new Set(rows.map(r => r[k])); for (const key of [...m.keys()]) if (!keep.has(key)){ m.delete(key); g++; } } db[t] = [...m.values()]; return g; }
     });
