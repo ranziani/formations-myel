@@ -1,5 +1,5 @@
 // Garde l'application disponible hors ligne (les données du planning sont gardées par la page elle-même).
-const CACHE = "formations-v8";
+const CACHE = "formations-v9";
 const SHELL = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));

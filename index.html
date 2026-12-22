@@ -83,6 +83,8 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
 .code{color:var(--muted);font-size:12.5px;font-weight:500;margin-left:6px;letter-spacing:.03em;white-space:nowrap}
 .who{display:inline-block;font-weight:600;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--brand2);color:var(--brand);position:relative;cursor:default}
 [data-tip]{position:relative}
+.note{display:inline-flex;align-items:center;justify-content:center;width:26px;height:22px;border-radius:11px;background:#fef3c7;color:#92400e;font-size:13px;cursor:help}
+.note[data-tip]:hover::after{left:auto;right:0;transform:none;white-space:pre-wrap;width:max-content;max-width:300px;text-align:left;line-height:1.4;font-size:12.5px}
 [data-tip]:hover::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:4px 9px;border-radius:6px;font-size:12px;font-weight:500;white-space:nowrap;z-index:20;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .loc{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;padding:2px 8px;border-radius:999px;white-space:nowrap}
 .loc.dist{background:#e8f1fb;color:#0b5cab}
@@ -352,6 +354,8 @@ function el(tag, attrs = {}, ...kids){
 const parseD = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const today0 = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+function noteEl(r){ const n = (r && r.notes || "").trim(); if (!n) return null;
+  return el("span", { class: "note", "data-tip": n, onclick: e => e.stopPropagation(), text: "💬" }); }
 function addWorkdays(d, n){ const r = new Date(d); let k = n; while (k > 0){ r.setDate(r.getDate()+1); if (r.getDay() % 6) k--; } return r; }
 function mondayOf(d){ const r = new Date(d); r.setDate(r.getDate() - (r.getDay()+6)%7); r.setHours(0,0,0,0); return r; }
 function isoWeek(d){ const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const dn = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - dn); const y0 = new Date(Date.UTC(t.getUTCFullYear(),0,1)); return Math.ceil(((t - y0) / 86400000 + 1) / 7); }
@@ -596,19 +600,19 @@ function renderPlanning(list){
       el("span", { class: "car", text: "▾" }), el("h3", { text: `${MONTHS[m]} ${y}` }),
       el("span", { class: "n" }, `${ses.length} session${ses.length > 1 ? "s" : ""}`, el("span", { class: "bill", text: ` · ${euro(ca)} confirmés` }))));
     const tb = el("table", { class: "tbl" });
-    tb.append(el("thead", {}, el("tr", {}, ["Dates", "Cours", "Jours", "Statut", "Intervenant", "Lieu", "Client", "PAX", "Tarif/j", "Montant", "Facturé", "N° facture"]
-      .map((h, i) => el("th", { class: ([2, 7, 8, 9].includes(i) ? "num" : "") + (i >= 8 ? " bill" : ""), text: h })))));
+    tb.append(el("thead", {}, el("tr", {}, ["Dates", "Cours", "Jours", "Statut", "Intervenant", "Lieu", "Client", "PAX", "Tarif/j", "Montant", "Facturé", "N° facture", "Notes"]
+      .map((h, i) => el("th", { class: ([2, 7, 8, 9].includes(i) ? "num" : "") + (i >= 8 && i <= 11 ? " bill" : ""), text: h })))));
     const body = el("tbody");
     let lw = null;
     for (const r of rows){
       const mon = mondayOf(r._start).getTime();
       if (mon !== lw){ lw = mon; const fri = new Date(mon); fri.setDate(fri.getDate() + 4);
-        body.append(el("tr", { class: "wk" }, el("td", { colspan: 12 }, `Semaine ${isoWeek(r._start)} · ${fmtShort(new Date(mon))} – ${fmtShort(fri)}${mon === thisMon ? " · cette semaine" : ""}`, weekVac(mon)))); }
-      if (r.kind === "holiday"){ body.append(el("tr", { class: "hol" }, el("td", { text: fmtDay(r._start) }), el("td", { colspan: 11 }, holEl(r)))); continue; }
-      if (r.kind === "vacation"){ body.append(el("tr", { class: "vac" }, el("td", { text: whenText(r) }), el("td", { colspan: 11 }, vacEl(r)))); continue; }
+        body.append(el("tr", { class: "wk" }, el("td", { colspan: 13 }, `Semaine ${isoWeek(r._start)} · ${fmtShort(new Date(mon))} – ${fmtShort(fri)}${mon === thisMon ? " · cette semaine" : ""}`, weekVac(mon)))); }
+      if (r.kind === "holiday"){ body.append(el("tr", { class: "hol" }, el("td", { text: fmtDay(r._start) }), el("td", { colspan: 12 }, holEl(r)))); continue; }
+      if (r.kind === "vacation"){ body.append(el("tr", { class: "vac" }, el("td", { text: whenText(r) }), el("td", { colspan: 12 }, vacEl(r)))); continue; }
       if (r.kind === "event"){
         const lv = isLeave(r);
-        body.append(el("tr", { class: "row ev" + (lv ? " lv" : ""), onclick: () => openEditor(r._orig || r) }, el("td", { text: whenText(r) }), el("td", { colspan: 11 }, lv ? leaveEl(r) : r.title)));
+        body.append(el("tr", { class: "row ev" + (lv ? " lv" : ""), onclick: () => openEditor(r._orig || r) }, el("td", { text: whenText(r) }), el("td", { colspan: 11 }, lv ? leaveEl(r) : r.title), el("td", {}, lv ? null : noteEl(r))));
         continue;
       }
       body.append(el("tr", { class: "row" + (r._end < t0 ? " past" : ""), onclick: () => openEditor(r) },
@@ -623,7 +627,8 @@ function renderPlanning(list){
         el("td", { class: "bill num" + (r.rate_override != null ? "" : " muted"), title: r.rate_override != null ? "Tarif saisi à la main" : "Tarif calculé", text: r.rate != null ? euro(r.rate) : "" }),
         el("td", { class: "bill num", text: r._amount ? euro(r._amount) : "" }),
         el("td", { class: "bill" }, toggle(r)),
-        el("td", { class: "bill muted", text: r.invoice_no || "" })));
+        el("td", { class: "bill muted", text: r.invoice_no || "" }),
+        el("td", {}, noteEl(r))));
     }
     tb.append(body);
     g.append(tb, el("button", { class: "addrow", text: "+ Ajouter une session en " + MONTHS[m], onclick: () => openEditor(null, new Date(y, m, 1)) }));
@@ -646,7 +651,7 @@ function card(r){
       locEl(r), r.client ? el("span", { class: "tag" }, clientEl(r.client)) : null,
       el("span", { class: "tag" }, "PAX ", paxInput(r)),
       r.rate != null ? el("span", { class: "tag bill", text: `${euro(r.rate)}/j` }) : null,
-      el("span", { class: "tag bill" }, "Facturé ", toggle(r))));
+      el("span", { class: "tag bill" }, "Facturé ", toggle(r)), noteEl(r)));
   if (S.view === "kanban"){
     c.addEventListener("dragstart", e => { e.dataTransfer.setData("text/plain", r.id); });
   }
