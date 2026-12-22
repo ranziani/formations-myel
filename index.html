@@ -1271,20 +1271,55 @@ function drawer(titleText, buildForm, onSave, onDelete){
 }
 const field = (f, label, input, full) => { f.append(el("label", { class: full ? "full" : null }, label, input)); return input; };
 
+function courseCode(r){ return (r.code || courseParts(r).code || "").toUpperCase(); }
 function renderCourses(){
   const box = $("#content"); box.replaceChildren();
   const q = S.q.toLowerCase();
-  const used = {}; S.rows.forEach(r => { const c = (r.code || courseParts(r).code || "").toUpperCase(); if (c) used[c] = (used[c] || 0) + 1; });
-  const list = [...S.courses].filter(c => !q || `${c.code} ${c.title}`.toLowerCase().includes(q)).sort((a, b) => a.title.localeCompare(b.title, "fr"));
-  box.append(el("p", { class: "muted", text: `${list.length} cours dans le catalogue. Ce sont ceux proposés dans la liste déroulante d'une session.` }));
+  const ses = S.rows.filter(r => r.kind === "session");
+  const by = {}; ses.forEach(r => { const c = courseCode(r); if (!c) return; (by[c] = by[c] || []).push(r); });
+  const years = [...new Set(ses.map(r => r._start.getFullYear()))].sort();
+  const cnt = (c, y, st) => (by[c] || []).filter(r => r._start.getFullYear() === y && (st ? r.status === st : true)).length;
+  const given = c => (by[c] || []).filter(r => r.status === "Confirmé").length;
+  S.courseSort = S.courseSort || "name";
+  let list = [...S.courses].filter(c => !q || `${c.code} ${c.title}`.toLowerCase().includes(q));
+  list.sort(S.courseSort === "most" ? (a, b) => given(b.code) - given(a.code) || a.title.localeCompare(b.title, "fr") : (a, b) => a.title.localeCompare(b.title, "fr"));
+  const sortSel = el("select", { class: "selchip", onchange: e => { S.courseSort = e.target.value; render(); } }, el("option", { value: "name", text: "Trier par nom" }), el("option", { value: "most", text: "Trier par sessions données" }));
+  sortSel.value = S.courseSort;
+  box.append(el("div", { class: "calnav" }, el("p", { class: "muted", style: "margin:0;flex:1", text: `${list.length} cours dans le catalogue. Chiffres par année = sessions confirmées. Clique sur un cours pour voir son historique.` }), sortSel));
   const tb = el("table", { class: "tbl admin" });
-  tb.append(el("thead", {}, el("tr", {}, ["Cours", "Code", "Jours", "Sessions", ""].map((h, i) => el("th", { class: [2, 3].includes(i) ? "num" : null, text: h })))));
+  tb.append(el("thead", {}, el("tr", {}, ["Cours", "Code", "Jours", ...years.map(String), "Total", ""].map((h, i) => el("th", { class: i >= 2 && i < 3 + years.length + 1 ? "num" : null, text: h })))));
   const body = el("tbody");
-  list.forEach(c => body.append(el("tr", { class: "row", onclick: () => editCourse(c) },
+  list.forEach(c => body.append(el("tr", { class: "row", onclick: () => courseHistory(c) },
     el("td", { class: "title" }, el("b", { text: c.title })), el("td", { class: "muted", text: c.code }),
-    el("td", { class: "num", text: c.days ?? "" }), el("td", { class: "num muted", text: used[c.code] || "" }),
-    el("td", { class: "act" }, el("button", { class: "ibtn", title: "Modifier", text: "✎" })))));
+    el("td", { class: "num", text: c.days ?? "" }),
+    ...years.map(y => { const n = cnt(c.code, y, "Confirmé"), all = cnt(c.code, y); return el("td", { class: "num" + (n ? "" : " muted"), title: all ? `${y} : ${n} confirmée(s) sur ${all} session(s) prévue(s)` : null, text: n || (all ? "0" : "") }); }),
+    el("td", { class: "num", text: given(c.code) || "" }),
+    el("td", { class: "act" }, el("button", { class: "ibtn", title: "Modifier le cours", text: "✎", onclick: e => { e.stopPropagation(); editCourse(c); } })))));
   tb.append(body); box.append(el("div", { class: "admin-wrap" }, tb));
+}
+function courseHistory(c){
+  const rows = S.rows.filter(r => r.kind === "session" && courseCode(r) === c.code).sort((a, b) => b._start - a._start);
+  const ov = el("div", { class: "overlay", onclick: e => { if (e.target === ov) ov.remove(); } });
+  const dr = el("div", { class: "drawer wide" }); ov.append(dr); document.body.append(ov);
+  const conf = rows.filter(r => r.status === "Confirmé");
+  const sum = (a, k) => a.reduce((s, r) => s + (Number(r[k]) || 0), 0);
+  dr.append(el("h3", {}, `${c.title} `, el("span", { class: "code", text: `(${c.code})` }), el("button", { type: "button", text: "×", onclick: () => ov.remove() })));
+  dr.append(el("div", { class: "stats", style: "margin:4px 0 12px" },
+    ...[[conf.length, "sessions données"], [sum(conf, "days"), "jours"], [sum(conf, "pax"), "participants"], [rows.filter(r => r.status === "Annulé").length, "annulées"]]
+      .map(([v, l]) => el("div", { class: "stat" }, el("b", { text: v }), el("span", { text: l })))));
+  if (!rows.length) dr.append(el("p", { class: "muted", text: "Aucune session pour ce cours." }));
+  const ys = [...new Set(rows.map(r => r._start.getFullYear()))];
+  for (const y of ys){
+    const yr = rows.filter(r => r._start.getFullYear() === y); const yc = yr.filter(r => r.status === "Confirmé");
+    dr.append(el("h4", { style: "margin:14px 0 6px" }, `${y} `, el("span", { class: "muted", style: "font-weight:400", text: `· ${yc.length} donnée(s) sur ${yr.length} · ${sum(yc, "pax")} participant(s)` })));
+    const tb = el("table", { class: "tbl admin", style: "border-left-width:1px" });
+    tb.append(el("thead", {}, el("tr", {}, ["Dates", "Statut", "Intervenant", "Lieu", "Client", "PAX"].map((h, i) => el("th", { class: i === 5 ? "num" : null, text: h })))));
+    tb.append(el("tbody", {}, ...yr.map(r => el("tr", { class: "row" + (r._end < today0() ? "" : ""), onclick: () => { ov.remove(); openEditor(r); } },
+      el("td", { text: whenText(r) }), el("td", {}, el("span", { class: "pill", style: `background:${ST_COLOR[r.status] || "var(--s-none)"}`, text: r.status || "Planifié" })),
+      el("td", {}, trainerEl(r.trainer)), el("td", {}, locEl(r)), el("td", {}, clientEl(r.client)), el("td", { class: "num", text: r.pax ?? "" })))));
+    dr.append(tb);
+  }
+  if (!S.ro) dr.append(el("div", { class: "actions", style: "margin-top:14px" }, el("span", { class: "sp" }), el("button", { class: "btn", text: "✎ Modifier le cours", onclick: () => { ov.remove(); editCourse(c); } })));
 }
 function editCourse(c){
   const isNew = !c; let t, code, days;
