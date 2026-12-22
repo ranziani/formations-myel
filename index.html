@@ -19,8 +19,43 @@
   --radius:10px;
 }
 @media (prefers-color-scheme: dark){
-  :root{ --bg:#11151c; --panel:#1a202a; --ink:#e8ecf2; --muted:#94a0b2; --line:#2a3342; --hover:#222a36; --brand2:color-mix(in srgb,var(--brand) 22%,#1a202a); }
+  :root:not([data-theme=light]){ --bg:#11151c; --panel:#1a202a; --ink:#e8ecf2; --muted:#94a0b2; --line:#2a3342; --hover:#222a36; --brand2:color-mix(in srgb,var(--brand) 22%,#1a202a); }
 }
+:root[data-theme=dark]{ --bg:#11151c; --panel:#1a202a; --ink:#e8ecf2; --muted:#94a0b2; --line:#2a3342; --hover:#222a36; --brand2:color-mix(in srgb,var(--brand) 22%,#1a202a); color-scheme:dark }
+:root[data-theme=light]{ color-scheme:light }
+body.compact .tbl td{padding:3px 7px}
+body.compact .tbl th{padding:5px 7px}
+body.compact .tbl tr.wk td{padding:3px 7px}
+body.compact .pill{padding:1px 8px}
+body.compact .group{margin-bottom:10px}
+.selchip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 9px;font-size:13px;max-width:180px}
+.selchip.on{border-color:var(--brand);color:var(--brand);font-weight:600}
+.hist{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font-size:12.5px}
+.hist h4{margin:0 0 6px;font-size:13px}
+.hist .it{padding:4px 0;border-bottom:1px dashed var(--line)}
+.hist .it:last-child{border-bottom:0}
+.hist .ch{color:var(--muted)}
+.avail{overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+.avail table{border-collapse:separate;border-spacing:0;min-width:100%}
+.avail th,.avail td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+.avail th{font-size:11px;color:var(--muted);font-weight:500;position:sticky;top:0;background:var(--panel)}
+.avail th.now{color:var(--brand);font-weight:700}
+.avail td.who2{text-align:left;position:sticky;left:0;background:var(--panel);font-weight:600;z-index:1}
+.avail .wkc{display:inline-flex;gap:2px}
+.avail .dd{width:13px;height:22px;border-radius:3px;background:color-mix(in srgb,var(--s-conf) 12%,var(--panel));border:1px solid var(--line);cursor:pointer;padding:0}
+.avail .dd.busy{border-color:transparent}
+.avail .dd.lv{background:#14b8a6;border-color:transparent}
+.avail .dd.hol{background:repeating-linear-gradient(135deg,#fca5a5 0 3px,#fee2e2 3px 6px);border-color:transparent;cursor:default}
+.avail .dd.past{opacity:.45}
+.avail .lg{display:flex;gap:14px;flex-wrap:wrap;padding:8px 10px;font-size:12px;color:var(--muted)}
+.avail .lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.slots .slot{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.slots .slot .when{min-width:220px;font-weight:600}
+.slots .slot .who{margin-right:2px}
+.group.closed .addrow{display:none}
+.day.over{outline:2px dashed var(--brand);outline-offset:-2px}
+.ev2[draggable=true]{cursor:grab}
+
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -91,10 +126,12 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
 .loc{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;padding:2px 8px;border-radius:999px;white-space:nowrap}
 .loc.dist{background:#e8f1fb;color:#0b5cab}
 .loc.pres{background:#fff1e0;color:#b25e00}
-@media (prefers-color-scheme: dark){ .loc.dist{background:#1d2c40;color:#8cc0f5} .loc.pres{background:#3a2a15;color:#f3b469} }
+@media (prefers-color-scheme: dark){ :root:not([data-theme=light]) .loc.dist{background:#1d2c40;color:#8cc0f5} :root:not([data-theme=light]) .loc.pres{background:#3a2a15;color:#f3b469} }
+:root[data-theme=dark] .loc.dist{background:#1d2c40;color:#8cc0f5} :root[data-theme=dark] .loc.pres{background:#3a2a15;color:#f3b469}
 .client{display:inline-flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
 .client img{height:15px;width:auto;max-width:70px;object-fit:contain;flex:none}
-@media (prefers-color-scheme: dark){ .client img,.clogo img{background:#fff;border-radius:3px;padding:1px 3px} }
+@media (prefers-color-scheme: dark){ :root:not([data-theme=light]) .client img,:root:not([data-theme=light]) .clogo img{background:#fff;border-radius:3px;padding:1px 3px} }
+:root[data-theme=dark] .client img,:root[data-theme=dark] .clogo img{background:#fff;border-radius:3px;padding:1px 3px}
 body.nobill .bill{display:none!important}
 .leave{color:var(--ink);font-style:normal;display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
 .leave .flag,.holtag .flag{background:#0d9488;color:#fff;font-weight:700;font-size:11px;letter-spacing:.08em;padding:3px 8px;border-radius:5px}
@@ -110,9 +147,13 @@ body.nobill .bill{display:none!important}
 .tbl tr.vac td{background:repeating-linear-gradient(135deg,color-mix(in srgb,#f59e0b 10%,var(--panel)) 0 10px,color-mix(in srgb,#f59e0b 16%,var(--panel)) 10px 20px);color:#92400e;font-style:normal}
 .vactag b{font-weight:600}
 .card.vac{border:1px dashed #f59e0b;background:color-mix(in srgb,#f59e0b 10%,var(--panel));color:#92400e;cursor:default}
-@media (prefers-color-scheme: dark){ .tbl tr.hol td,.card.hol{color:#fca5a5} .tbl tr.vac td,.card.vac{color:#fcd34d} }
+@media (prefers-color-scheme: dark){ :root:not([data-theme=light]) .tbl tr.hol td,:root:not([data-theme=light]) .card.hol{color:#fca5a5} :root:not([data-theme=light]) .tbl tr.vac td,:root:not([data-theme=light]) .card.vac{color:#fcd34d} }
+:root[data-theme=dark] .tbl tr.hol td,:root[data-theme=dark] .card.hol{color:#fca5a5} :root[data-theme=dark] .tbl tr.vac td,:root[data-theme=dark] .card.vac{color:#fcd34d}
 .wvac{margin-left:10px;background:color-mix(in srgb,#f59e0b 18%,var(--panel));color:#92400e;border-radius:999px;padding:1px 9px;font-weight:600;text-transform:none;letter-spacing:0}
-@media (prefers-color-scheme: dark){ .wvac{color:#fcd34d} }
+@media (prefers-color-scheme: dark){ :root:not([data-theme=light]) .wvac{color:#fcd34d} }
+:root[data-theme=dark] .wvac{color:#fcd34d}
+@media (prefers-color-scheme: dark){ :root:not([data-theme=light]) .who{color:color-mix(in srgb,var(--brand) 45%,#fff)} :root:not([data-theme=light]) .nav.on{color:color-mix(in srgb,var(--brand) 45%,#fff)} }
+:root[data-theme=dark] .who,:root[data-theme=dark] .nav.on{color:color-mix(in srgb,var(--brand) 45%,#fff)}
 .warn{display:inline-block;margin-left:6px;color:#b45309;font-weight:700;cursor:help}
 .grid .day.hol{background:color-mix(in srgb,#dc2626 8%,var(--panel))}
 .grid .day.vac{background:color-mix(in srgb,#f59e0b 9%,var(--panel))}
@@ -311,6 +352,7 @@ body.nobill .bill{display:none!important}
     <button class="nav on" data-view="planning"><span class="ic">▤</span>Planning</button>
     <button class="nav" data-view="kanban"><span class="ic">▥</span>Kanban</button>
     <button class="nav" data-view="calendar"><span class="ic">▦</span>Calendrier</button>
+    <button class="nav" data-view="avail"><span class="ic">▚</span>Disponibilités</button>
     <button class="nav" data-view="dashboard"><span class="ic">📊</span>Tableau de bord</button>
     <button class="nav bill" data-view="billing"><span class="ic">€</span>À facturer<span class="badge hidden" data-badge></span></button>
     <div class="navsep">Listes</div>
@@ -318,6 +360,7 @@ body.nobill .bill{display:none!important}
     <button class="nav" data-view="clients"><span class="ic">🏢</span>Clients</button>
     <div class="navsep">Outils</div>
     <button class="nav" data-view="settings"><span class="ic">⚙</span>Paramètres</button>
+    <button class="nav" id="slotBtn" type="button"><span class="ic">🔍</span>Trouver un créneau</button>
     <button class="nav" id="exportBtn" type="button"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg></span>Exporter</button>
     <div class="sp"></div>
     <div class="me" id="me"></div>
@@ -327,6 +370,7 @@ body.nobill .bill{display:none!important}
       <h2 id="viewTitle">Planning</h2>
       <select id="period" class="sel" aria-label="Période"></select>
       <input id="q" class="search" type="search" placeholder="Rechercher un cours, un code, un client…">
+      <button class="btn" id="todayBtn" title="Revenir à la semaine en cours">Aujourd'hui</button>
       <button class="btn leavebtn" id="leaveBtn">🌴 Congé</button>
       <button class="btn primary" id="addBtn">+ Nouvelle session</button>
     </div>
@@ -363,7 +407,15 @@ const DAYS = ["dim.","lun.","mar.","mer.","jeu.","ven.","sam."];
 const MONTH_COLORS = ["#2563eb","#7c3aed","#0d9488","#16a34a","#ca8a04","#ea580c","#65a30d","#db2777","#9333ea","#b45309","#0891b2","#be123c"];
 
 const S = { rows: [], extra: [], courses: [], trainers: [], clients: [], app: { name: "Formations MYEL", color: "#0b5cab", logo: null }, view: "planning", period: "next", q: "", who: null, st: null,
-            user: null, closed: new Set(), calMonth: null };
+            user: null, closed: new Set(), opened: new Set(), calMonth: null, client: null, mine: false, availStart: null };
+const PREFS_KEY = "formations-prefs";
+const prefs = (() => { try { return JSON.parse(localStorage.getItem(PREFS_KEY) || "{}"); } catch { return {}; } })();
+function savePrefs(){ try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {} }
+function applyPrefs(){
+  if (prefs.theme === "dark" || prefs.theme === "light") document.documentElement.dataset.theme = prefs.theme; else delete document.documentElement.dataset.theme;
+  document.body.classList.toggle("compact", !!prefs.compact);
+}
+S.client = prefs.client || null; S.mine = !!prefs.mine;
 
 /* ---------- utilitaires ---------- */
 const $ = s => document.querySelector(s);
@@ -506,7 +558,7 @@ const api = {
   },
   async listBackups(){ const { data, error } = await sb.rpc("list_backups"); if (error) throw error; return data || []; },
   async getBackup(id){ const { data, error } = await sb.rpc("get_backup", { backup_id: id }); if (error) throw error; return data; },
-  async log(id){ const { data } = await sb.from("session_log").select("at,by_email,action").eq("session_id", id).order("at", { ascending: false }).limit(8); return data || []; },
+  async log(id){ const { data } = await sb.from("session_log").select("at,by_email,action,before,after").eq("session_id", id).order("at", { ascending: false }).limit(15); return data || []; },
 };
 
 async function save(id, patch, quiet){
@@ -535,10 +587,11 @@ function inPeriod(r){
   return r._start.getFullYear() === Number(S.period);
 }
 function matches(r){
-  if (r.kind === "holiday" || r.kind === "vacation") return !S.q && !S.st;
-  if (r.kind === "event"){ if (isLeave(r) && S.who) return r.trainer === S.who && !S.st && !S.q; return !S.q && !S.who && !S.st; }
+  if (r.kind === "holiday" || r.kind === "vacation") return !S.q && !S.st && !S.client;
+  if (r.kind === "event"){ if (isLeave(r) && S.who) return r.trainer === S.who && !S.st && !S.q && !S.client; return !S.q && !S.who && !S.st && !S.client; }
   if (S.who && r.trainer !== S.who) return false;
   if (S.st && (r.status || "Sans statut") !== S.st) return false;
+  if (S.client && (r.client || "") !== S.client) return false;
   if (S.q){
     const q = S.q.toLowerCase();
     if (!`${r.title} ${r.code || ""} ${r.client || ""} ${r.trainer || ""} ${trainerName(r.trainer) || ""} ${r.location || ""} ${locKind(r.location) || ""} ${r.invoice_no || ""} ${r.notes || ""}`.toLowerCase().includes(q)) return false;
@@ -567,8 +620,14 @@ function renderFilters(){
   const sessions = S.rows.filter(r => r.kind === "session");
   const whos = [...new Set(sessions.map(r => r.trainer).filter(Boolean))].sort();
   const chip = (label, on, fn) => box.append(el("button", { class: "chip" + (on ? " on" : ""), onclick: fn, text: label }));
-  chip("Tous", !S.who && !S.st, () => { S.who = null; S.st = null; render(); });
-  whos.forEach(w => { chip("👤 " + w, S.who === w, () => { S.who = S.who === w ? null : w; render(); }); const n = trainerName(w); if (n) box.lastChild.title = n; });
+  const myCode = S.member?.trainer_code || null;
+  chip("Tous", !S.who && !S.st && !S.client, () => { S.who = null; S.st = null; S.client = null; S.mine = false; prefs.mine = false; prefs.client = null; savePrefs(); render(); });
+  if (myCode){ chip("⭐ Mes sessions", S.mine && S.who === myCode, () => { S.mine = !(S.mine && S.who === myCode); S.who = S.mine ? myCode : null; prefs.mine = S.mine; savePrefs(); render(); }); box.lastChild.title = "Ne montrer que mes sessions et mes congés (mémorisé)"; }
+  const cls = [...new Set(sessions.map(r => r.client).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
+  if (cls.length > 1){ const cs = el("select", { class: "selchip" + (S.client ? " on" : ""), title: "Filtrer par client (mémorisé)", onchange: e => { S.client = e.target.value || null; prefs.client = S.client; savePrefs(); render(); } },
+    el("option", { value: "", text: "🏢 Tous les clients" }), cls.map(c => el("option", { value: c, text: "🏢 " + (c === "HPE Formation" ? "HPE" : c) })));
+    cs.value = S.client || ""; box.append(cs); }
+  whos.forEach(w => { chip("👤 " + w, S.who === w && !(S.mine && w === myCode), () => { S.who = S.who === w ? null : w; S.mine = false; prefs.mine = false; savePrefs(); render(); }); const n = trainerName(w); if (n) box.lastChild.title = n; });
   box.classList.toggle("has-st", !!S.st);
   STATUSES.forEach(s => { chip(s, S.st === s, () => { S.st = S.st === s ? null : s; render(); }); const b = box.lastChild; b.classList.add("schip"); b.style.setProperty("--sc", ST_COLOR[s]); });
 }
@@ -637,10 +696,12 @@ function renderPlanning(list){
 
   for (const [k, rows] of groups){
     const [y, m] = k.split("-").map(Number);
-    const g = el("div", { class: "group" + (S.closed.has(k) ? " closed" : ""), style: `--mc:${MONTH_COLORS[m]}` });
+    const past = new Date(y, m + 1, 1) <= new Date(t0.getFullYear(), t0.getMonth(), 1);
+    const isClosed = S.closed.has(k) || (past && !S.opened.has(k));
+    const g = el("div", { class: "group" + (isClosed ? " closed" : ""), style: `--mc:${MONTH_COLORS[m]}` });
     const ses = rows.filter(r => r.kind === "session");
     const ca = ses.filter(r => r.status === "Confirmé").reduce((s, r) => s + r._amount, 0);
-    g.append(el("div", { class: "ghead", onclick: () => { S.closed.has(k) ? S.closed.delete(k) : S.closed.add(k); g.classList.toggle("closed"); } },
+    g.append(el("div", { class: "ghead", onclick: () => { const nowClosed = !g.classList.contains("closed"); if (nowClosed){ S.closed.add(k); S.opened.delete(k); } else { S.closed.delete(k); S.opened.add(k); } g.classList.toggle("closed"); } },
       el("span", { class: "car", text: "▾" }), el("h3", { text: `${MONTHS[m]} ${y}` }),
       el("span", { class: "n" }, `${ses.length} session${ses.length > 1 ? "s" : ""}`, el("span", { class: "bill", text: ` · ${euro(ca)} confirmés` }))));
     const tb = el("table", { class: "tbl" });
@@ -651,7 +712,7 @@ function renderPlanning(list){
     for (const r of rows){
       const mon = mondayOf(r._start).getTime();
       if (mon !== lw){ lw = mon; const fri = new Date(mon); fri.setDate(fri.getDate() + 4);
-        body.append(el("tr", { class: "wk" }, el("td", { colspan: 13 }, `Semaine ${isoWeek(r._start)} · ${fmtShort(new Date(mon))} – ${fmtShort(fri)}${mon === thisMon ? " · cette semaine" : ""}`, weekVac(mon)))); }
+        body.append(el("tr", { class: "wk" + (mon === thisMon ? " nowwk" : "") }, el("td", { colspan: 13 }, `Semaine ${isoWeek(r._start)} · ${fmtShort(new Date(mon))} – ${fmtShort(fri)}${mon === thisMon ? " · cette semaine" : ""}`, weekVac(mon)))); }
       if (r.kind === "holiday"){ body.append(el("tr", { class: "hol" }, el("td", { text: fmtDay(r._start) }), el("td", { colspan: 12 }, holEl(r)))); continue; }
       if (r.kind === "vacation"){ body.append(el("tr", { class: "vac" }, el("td", { text: whenText(r) }), el("td", { colspan: 12 }, vacEl(r)))); continue; }
       if (r.kind === "event"){
@@ -741,9 +802,14 @@ function renderCalendar(list){
     const hn = holidayName(d); const vac = vacs.find(v => d >= v._start && d <= v._end);
     if (hn){ cell.classList.add("hol"); cell.append(el("span", { class: "hl", title: "Jour férié : " + hn, text: "Férié · " + hn })); }
     else if (vac){ cell.classList.add("vac"); if (d.getTime() === vac._start.getTime() || d.getDay() === 1 || d.getDate() === 1) cell.append(el("span", { class: "vl", title: `${vac.title} (zone ${vac.zone})`, text: "🏖 " + vac.title })); }
+    cell.addEventListener("dragover", e => { e.preventDefault(); cell.classList.add("over"); });
+    cell.addEventListener("dragleave", () => cell.classList.remove("over"));
+    cell.addEventListener("drop", e => { e.preventDefault(); cell.classList.remove("over"); calDrop(e, d); });
     rows.filter(r => d >= r._start && d <= r._end && !isWe).forEach(r => {
       const lv = isLeave(r);
-      cell.append(el("button", { class: "ev2", style: `background:${lv ? "#14b8a6" : r.kind === "event" ? "var(--muted)" : (ST_COLOR[r.status] || "var(--s-none)")}`,
+      const canDrag = r.kind === "session";
+      cell.append(el("button", { class: "ev2", draggable: canDrag ? "true" : null,
+        ondragstart: canDrag ? (e => { e.dataTransfer.setData("text/plain", JSON.stringify({ id: r.id, grab: iso(d) })); e.dataTransfer.effectAllowed = "move"; }) : null, style: `background:${lv ? "#14b8a6" : r.kind === "event" ? "var(--muted)" : (ST_COLOR[r.status] || "var(--s-none)")}`,
         title: lv ? `Congés · ${trainerName(r.trainer) || r.trainer || r.title}` : courseText(r) + (r.trainer ? " · " + (trainerName(r.trainer) || r.trainer) : ""),
         text: lv ? `🌴 Congé ${r.trainer || ""}` : (r.trainer ? r.trainer + " · " : "") + (courseParts(r).code || courseParts(r).name), onclick: () => openEditor(r) }));
     });
@@ -864,7 +930,7 @@ function openEditor(r, defaultDate, asNew){
     if (!confirm(`Supprimer « ${courseText(v)} » ? Cette action est définitive.`)) return;
     try { await api.remove(v.id); S.rows = S.rows.filter(x => x.id !== v.id); ov.remove(); render(); toast("Session supprimée"); } catch (e) { toast("Erreur : " + e.message); }
   } }) : null;
-  const dupBtn = !isNew ? el("button", { type: "button", class: "btn", text: "Dupliquer", onclick: () => { ov.remove(); const c = { ...v }; delete c.id; c.invoiced = false; c.invoice_no = ""; c.status = null; openEditor(c, null, true); } }) : null;
+  const dupBtn = !isNew ? el("button", { type: "button", class: "btn", text: "⧉ Dupliquer", title: "Créer une copie de cette session à une autre date", onclick: () => { ov.remove(); const c = { ...v }; ["id", "excel_sheet", "excel_row", "outlook_event_id", "outlook_synced_at", "updated_at", "updated_by", "quote_ref"].forEach(k => delete c[k]); c.invoiced = false; c.invoice_no = ""; c.status = null; c.pax = null; c._copy = true; openEditor(c, null, true); toast("Copie prête : change la date puis Créer"); } }) : null;
   f.append(el("div", { class: "actions full", style: "grid-column:1/-1" }, delBtn, dupBtn, el("span", { class: "sp" }),
     el("button", { type: "button", class: "btn", text: "Annuler", onclick: () => ov.remove() }),
     el("button", { type: "submit", class: "btn primary", text: isNew ? "Créer" : "Enregistrer" })));
@@ -891,13 +957,37 @@ function openEditor(r, defaultDate, asNew){
     } catch (err) { toast("Erreur : " + (err.message || err)); }
   });
 
-  dr.append(el("h3", {}, isNew ? "Nouvelle session" : "Modifier", el("button", { type: "button", "aria-label": "Fermer", text: "×", onclick: () => ov.remove() })), f);
+  dr.append(el("h3", {}, isNew ? (r && r._copy ? "Copie de session" : "Nouvelle session") : "Modifier", el("button", { type: "button", "aria-label": "Fermer", text: "×", onclick: () => ov.remove() })), f);
   if (!isNew){
     const lg = el("div", { class: "log", text: v.updated_at ? `Dernière modification : ${new Date(v.updated_at).toLocaleString("fr-FR")} par ${v.updated_by || "?"}` : "" });
-    dr.append(lg);
+    dr.append(lg, histEl(v.id));
   }
   ov.append(dr); document.body.append(ov); upd();
   setTimeout(() => (isNew && !r ? courseSel : null)?.focus(), 50);
+}
+
+/* ---------- historique d'une session ---------- */
+const HIST_FIELDS = { status: "Statut", trainer: "Intervenant", start_date: "Date", days: "Jours", pax: "PAX", location: "Lieu", address: "Adresse", client: "Client", title: "Intitulé", code: "Code",
+  notes: "Notes", invoiced: "Facturé", invoice_no: "N° facture", rate_override: "Tarif", quote_ref: "Bon de commande" };
+const BILL_FIELDS = new Set(["invoiced", "invoice_no", "rate_override", "quote_ref"]);
+function histVal(k, x){ if (x === null || x === undefined || x === "") return "vide"; if (k === "invoiced") return x ? "oui" : "non"; if (k === "start_date") return dmy(new Date(x + "T00:00:00")); return String(x); }
+function histEl(id){
+  const box = el("div", { class: "hist" }, el("h4", { text: "Historique" }), el("div", { class: "muted", text: "Chargement…" }));
+  api.log(id).then(list => {
+    const items = list.map(h => {
+      const who = (h.by_email || "?").replace(/@.*/, "");
+      const when = new Date(h.at).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" });
+      let what = h.action === "INSERT" ? "création" : h.action === "DELETE" ? "suppression" : "";
+      if (h.action === "UPDATE" && h.before && h.after){
+        what = Object.keys(HIST_FIELDS).filter(k => (S.billing || !BILL_FIELDS.has(k)) && JSON.stringify(h.before[k] ?? null) !== JSON.stringify(h.after[k] ?? null))
+          .map(k => `${HIST_FIELDS[k]} : ${histVal(k, h.before[k])} → ${histVal(k, h.after[k])}`).join(" · ");
+        if (!what) return null;
+      }
+      return el("div", { class: "it" }, el("b", { text: when }), ` · ${who} · `, el("span", { class: "ch", text: what || "modification" }));
+    }).filter(Boolean);
+    box.replaceChildren(el("h4", { text: "Historique" }), ...(items.length ? items : [el("div", { class: "muted", text: "Aucune modification enregistrée." })]));
+  }).catch(() => box.remove());
+  return box;
 }
 
 /* ---------- congés ---------- */
@@ -1262,7 +1352,11 @@ function renderSettings(){
     catch (err) { toast("Erreur : " + (err.message || err)); }
   });
   const pz = el("div", { class: "panel" }, el("h3", { text: "Mes préférences" }),
-    el("div", { class: "f" }, el("label", { class: "full" }, "Vacances scolaires affichées dans mon planning", zs)),
+    el("div", { class: "f" }, el("label", { class: "full" }, "Vacances scolaires affichées dans mon planning", zs),
+      el("label", {}, "Thème", (() => { const t = el("select", { onchange: e => { prefs.theme = e.target.value || null; savePrefs(); applyPrefs(); } },
+        el("option", { value: "", text: "Automatique (comme Windows)" }), el("option", { value: "light", text: "Clair" }), el("option", { value: "dark", text: "Sombre" })); t.value = prefs.theme || ""; return t; })()),
+      el("label", {}, "Affichage", (() => { const t = el("select", { onchange: e => { prefs.compact = e.target.value === "compact"; savePrefs(); applyPrefs(); } },
+        el("option", { value: "", text: "Normal" }), el("option", { value: "compact", text: "Compact (plus de lignes à l'écran)" })); t.value = prefs.compact ? "compact" : ""; return t; })())),
     el("p", { class: "muted", style: "font-size:12.5px;margin:10px 0 0", text: "Ce choix ne concerne que ton compte. Les jours fériés s'affichent toujours, et un ⚠ signale une session prévue un jour férié ou pendant le congé de son intervenant." }));
   // Intervenants
   const p2 = el("div", { class: "panel" }, el("h3", {}, "Intervenants ", el("button", { class: "btn", style: "float:right;padding:5px 10px", text: "+ Ajouter", onclick: () => editTrainer(null) })));
@@ -1275,7 +1369,7 @@ function renderSettings(){
   tb.append(body); p2.append(el("div", { class: "admin-wrap" }, tb));
   // Raccourcis (utile sur téléphone)
   const p3 = el("div", { class: "panel" }, el("h3", { text: "Listes" }), el("div", { class: "swatches" },
-    el("button", { class: "btn", text: "📊 Tableau de bord", onclick: () => go("dashboard") }), el("button", { class: "btn", text: "📚 Catalogue des cours", onclick: () => go("courses") }), el("button", { class: "btn", text: "🏢 Clients", onclick: () => go("clients") }), el("button", { class: "btn", text: "⬇ Exporter le planning", onclick: () => openExport() })));
+    el("button", { class: "btn", text: "📊 Tableau de bord", onclick: () => go("dashboard") }), el("button", { class: "btn", text: "📚 Catalogue des cours", onclick: () => go("courses") }), el("button", { class: "btn", text: "🏢 Clients", onclick: () => go("clients") }), el("button", { class: "btn", text: "⬇ Exporter le planning", onclick: () => openExport() }), el("button", { class: "btn", text: "▚ Disponibilités", onclick: () => go("avail") }), el("button", { class: "btn", text: "🔍 Trouver un créneau", onclick: () => openSlots() })));
   const p4 = S.billing ? el("div", { class: "panel" }, el("h3", { text: "Sauvegarde des données" }),
     el("p", { class: "muted", style: "margin:0 0 10px;font-size:13px", text: "Une sauvegarde complète est faite automatiquement chaque nuit (vers 2 h) et gardée 30 jours. Tu peux aussi en télécharger une maintenant, ou restaurer un fichier." }),
     el("div", { class: "swatches" },
@@ -1361,6 +1455,134 @@ function openRestore(data, fname){
     await loadAll();
     toast(`Restauration terminée${deleted ? ` · ${deleted} ligne(s) supprimée(s)` : ""}`);
   });
+}
+/* ---------- glisser-déposer dans le calendrier ---------- */
+function calDrop(e, d){
+  let info; try { info = JSON.parse(e.dataTransfer.getData("text/plain")); } catch { return; }
+  const r = S.rows.find(x => x.id === info.id); if (!r) return;
+  const grab = new Date(info.grab + "T00:00:00");
+  const ns = new Date(r._start); ns.setDate(ns.getDate() + Math.round((d - grab) / 86400000));
+  while (!(ns.getDay() % 6)) ns.setDate(ns.getDate() + 1);
+  if (iso(ns) === r.start_date) return;
+  const old = r.start_date;
+  save(r.id, { start_date: iso(ns) }, true).then(() => toastUndo(`${courseParts(r).code || courseText(r)} déplacé au ${fmtDay(ns)}`, () => save(r.id, { start_date: old }, true)));
+}
+function toastUndo(msg, undo){
+  const t = el("div", { class: "toast" }, msg, " ", el("button", { class: "btn", style: "margin-left:8px;padding:2px 10px", text: "Annuler", onclick: () => { t.remove(); undo(); } }));
+  document.body.append(t); setTimeout(() => t.remove(), 6000);
+}
+
+/* ---------- disponibilités ---------- */
+const BUSY_OFF = new Set(["Annulé", "Reporté"]);
+function busyDays(code){
+  const m = new Map();
+  for (const r of S.rows){
+    if (r.trainer !== code) continue;
+    const lv = isLeave(r);
+    if (!(lv || (r.kind === "session" && !BUSY_OFF.has(r.status)))) continue;
+    const d = new Date(r._start);
+    while (d <= r._end){ if (d.getDay() % 6){ const k = iso(d); if (!m.has(k) || lv) m.set(k, { r, lv }); } d.setDate(d.getDate() + 1); }
+  }
+  return m;
+}
+function trainerCodes(){ return S.trainers.map(t => t.code).filter(c => c && !/\?/.test(c)); }
+function renderAvail(){
+  const box = $("#content"); box.replaceChildren();
+  const t0 = today0(); const thisMon = mondayOf(t0);
+  const start = S.availStart ? new Date(S.availStart) : new Date(thisMon);
+  const W = 12;
+  const nav = el("div", { class: "calnav" },
+    el("button", { class: "btn", text: "‹", title: "4 semaines plus tôt", onclick: () => { const x = new Date(start); x.setDate(x.getDate() - 28); S.availStart = x; render(); } }),
+    el("h3", { style: "min-width:0", text: `${fmtShort(start)} → ${fmtShort(new Date(start.getTime() + (W * 7 - 3) * 86400000))} ${new Date(start.getTime() + (W * 7 - 3) * 86400000).getFullYear()}` }),
+    el("button", { class: "btn", text: "›", title: "4 semaines plus tard", onclick: () => { const x = new Date(start); x.setDate(x.getDate() + 28); S.availStart = x; render(); } }),
+    el("span", { class: "sp", style: "flex:1" }),
+    el("button", { class: "btn primary", text: "🔍 Trouver un créneau", onclick: () => openSlots() }));
+  const weeks = []; for (let i = 0; i < W; i++){ const m = new Date(start); m.setDate(m.getDate() + i * 7); weeks.push(m); }
+  const head = el("tr", {}, el("th", { text: "" }), weeks.map(m => el("th", { class: m.getTime() === thisMon.getTime() ? "now" : null, text: `S${isoWeek(m)} · ${fmtShort(m)}` })));
+  const body = el("tbody");
+  for (const code of trainerCodes()){
+    const busy = busyDays(code);
+    const tr = el("tr", {}, el("td", { class: "who2" }, trainerEl(code)));
+    let free = 0;
+    for (const m of weeks){
+      const wk = el("div", { class: "wkc" });
+      for (let i = 0; i < 5; i++){
+        const d = new Date(m); d.setDate(d.getDate() + i);
+        const hn = holidayName(d); const b = busy.get(iso(d)); const past = d < t0;
+        let cls = "dd", style = null, tip;
+        if (hn){ cls += " hol"; tip = `${fmtDay(d)} · férié (${hn})`; }
+        else if (b && b.lv){ cls += " lv"; tip = `${fmtDay(d)} · congé`; }
+        else if (b){ cls += " busy"; style = `background:${ST_COLOR[b.r.status] || "var(--s-none)"}`; tip = `${fmtDay(d)} · ${courseText(b.r)} · ${b.r.status || "planifié"}`; }
+        else { tip = `${fmtDay(d)} · libre · cliquer pour créer une session`; if (!past) free++; }
+        if (past) cls += " past";
+        wk.append(el("button", { class: cls, style, title: tip, onclick: () => {
+          if (hn) return;
+          if (b) return openEditor(b.r);
+          openEditor({ kind: "session", title: "", code: "", start_date: iso(d), days: 1, client: "HPE Formation", status: null, trainer: code, location: "Distanciel", address: "", pax: null, rate_override: null, invoiced: false, invoice_no: "", quote_ref: "", managed_by: "", notes: "" }, null, true);
+        } }));
+      }
+      tr.append(el("td", {}, wk));
+    }
+    tr.firstChild.append(el("div", { class: "muted", style: "font-weight:400;font-size:11.5px", text: `${free} j libres` }));
+    body.append(tr);
+  }
+  const lg = el("div", { class: "lg" },
+    el("span", {}, el("i", { style: "background:color-mix(in srgb,var(--s-conf) 12%,var(--panel));border:1px solid var(--line)" }), "Libre"),
+    ...STATUSES.filter(x => !BUSY_OFF.has(x)).map(x => el("span", {}, el("i", { style: `background:${ST_COLOR[x]}` }), x)),
+    el("span", {}, el("i", { style: "background:var(--s-none)" }), "Planifié"),
+    el("span", {}, el("i", { style: "background:#14b8a6" }), "Congé"),
+    el("span", {}, el("i", { style: "background:repeating-linear-gradient(135deg,#fca5a5 0 3px,#fee2e2 3px 6px)" }), "Férié"));
+  box.append(nav, el("div", { class: "avail" }, el("table", {}, el("thead", {}, head), body), lg));
+}
+
+/* ---------- trouver un créneau ---------- */
+function findSlots(o){
+  const from = new Date(o.from + "T00:00:00"), to = new Date(o.to + "T00:00:00"), N = o.days;
+  const codes = o.trainer ? [o.trainer] : trainerCodes();
+  const maps = Object.fromEntries(codes.map(c => [c, busyDays(c)]));
+  const out = [];
+  const d = new Date(Math.max(from, today0()));
+  while (d <= to && out.length < 80){
+    const dow = d.getDay();
+    if (dow % 6 && (!o.sameWeek || dow + N - 1 <= 5)){
+      const days = []; const x = new Date(d);
+      while (days.length < N){ if (x.getDay() % 6) days.push(new Date(x)); x.setDate(x.getDate() + 1); }
+      if (days[days.length - 1] <= to && !days.some(y => holidayName(y))){
+        const free = codes.filter(c => days.every(y => !maps[c].has(iso(y))));
+        if (free.length) out.push({ start: new Date(d), end: days[days.length - 1], free });
+      }
+    }
+    d.setDate(d.getDate() + 1);
+  }
+  return out;
+}
+function openSlots(){
+  const t = today0(); const st = { trainer: "", days: 3, from: iso(t), to: iso(new Date(t.getFullYear(), t.getMonth() + 4, 0)), sameWeek: true };
+  const ov = el("div", { class: "overlay", onclick: e => { if (e.target === ov) ov.remove(); } });
+  const dr = el("div", { class: "drawer wide" }); ov.append(dr); document.body.append(ov);
+  const f = el("form", { class: "f", onsubmit: e => e.preventDefault() });
+  const ts = el("select", {}, el("option", { value: "", text: "N'importe quel intervenant" }), trainerCodes().map(c => el("option", { value: c, text: `${c} · ${trainerName(c) || ""}` })));
+  const nd = el("select", {}, [1, 2, 3, 4, 5].map(n => el("option", { value: n, text: `${n} jour${n > 1 ? "s" : ""}` }))); nd.value = String(st.days);
+  const d1 = el("input", { type: "date", value: st.from }), d2 = el("input", { type: "date", value: st.to });
+  const sw = el("input", { type: "checkbox", checked: true, style: "width:auto" });
+  field(f, "Intervenant", ts); field(f, "Durée", nd); field(f, "Entre le", d1); field(f, "et le", d2);
+  f.append(el("label", { class: "full", style: "flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink)" }, sw, "Dans la même semaine (pas à cheval sur un week-end)"));
+  const res = el("div", { class: "slots" });
+  const run = () => {
+    const o = { trainer: ts.value, days: Number(nd.value), from: d1.value, to: d2.value, sameWeek: sw.checked };
+    if (!o.from || !o.to) return;
+    const list = findSlots(o);
+    res.replaceChildren(el("p", { class: "muted", style: "margin:12px 0 4px", text: list.length ? `${list.length}${list.length >= 80 ? "+" : ""} créneau(x) libre(s), jours fériés, congés et sessions déjà prévues exclus (sessions annulées et reportées ignorées).` : "Aucun créneau libre avec ces critères." }),
+      ...list.map(s => el("div", { class: "slot" },
+        el("span", { class: "when", text: s.end > s.start ? `${fmtDay(s.start)} → ${fmtDay(s.end)}` : fmtDay(s.start) }),
+        el("span", { class: "muted", text: `S${isoWeek(s.start)}` }),
+        el("span", { style: "flex:1;display:flex;gap:4px;flex-wrap:wrap" }, ...s.free.map(c => trainerEl(c))),
+        el("button", { class: "btn", text: "Créer", title: "Créer une session sur ce créneau", onclick: () => { ov.remove();
+          openEditor({ kind: "session", title: "", code: "", start_date: iso(s.start), days: o.days, client: "HPE Formation", status: "Option", trainer: s.free.length === 1 ? s.free[0] : (o.trainer || ""), location: "Distanciel", address: "", pax: null, rate_override: null, invoiced: false, invoice_no: "", quote_ref: "", managed_by: "", notes: "" }, null, true); } }))));
+  };
+  [ts, nd, d1, d2, sw].forEach(x => x.addEventListener("change", run));
+  dr.append(el("h3", {}, "Trouver un créneau libre", el("button", { type: "button", text: "×", onclick: () => ov.remove() })), f, res);
+  run();
 }
 /* ---------- export du planning ---------- */
 function exportRows(o){
@@ -1484,25 +1706,37 @@ function exportCsv(o){
   document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   toast("Fichier Excel téléchargé");
 }
+function goToday(){
+  if (S.view === "calendar"){ S.calMonth = null; return render(); }
+  if (S.view === "avail"){ S.availStart = null; return render(); }
+  if (S.period !== "next"){ S.period = "next"; periodOptions(); }
+  render();
+  const t = today0(), k = `${t.getFullYear()}-${String(t.getMonth()).padStart(2, "0")}`; S.closed.delete(k);
+  requestAnimationFrame(() => {
+    const target = document.querySelector("tr.nowwk") || document.querySelector(".mweek.now") || document.querySelector(".group:not(.closed)");
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+}
 function go(view){ S.view = view; render(); $("#content").scrollTop = 0; }
 
 /* ---------- rendu général ---------- */
-const TITLES = { dashboard: "Tableau de bord", planning: "Planning", kanban: "Kanban", calendar: "Calendrier", billing: "À facturer", courses: "Catalogue des cours", clients: "Clients", settings: "Paramètres" };
+const TITLES = { avail: "Disponibilités", dashboard: "Tableau de bord", planning: "Planning", kanban: "Kanban", calendar: "Calendrier", billing: "À facturer", courses: "Catalogue des cours", clients: "Clients", settings: "Paramètres" };
 function render(){
   document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === S.view));
   $("#viewTitle").textContent = TITLES[S.view];
-  const adm = ADMIN.includes(S.view) || S.view === "dashboard";
+  const adm = ADMIN.includes(S.view) || S.view === "dashboard" || S.view === "avail";
   document.querySelectorAll('.tabbar [data-view="settings"]').forEach(b => b.classList.toggle("on", adm));
   $("#period").classList.toggle("hidden", adm || S.view === "calendar" || S.view === "billing");
-  $("#q").classList.toggle("hidden", S.view === "settings" || S.view === "dashboard");
+  $("#q").classList.toggle("hidden", S.view === "settings" || S.view === "dashboard" || S.view === "avail");
   $("#q").placeholder = S.view === "courses" ? "Rechercher un cours ou un code…" : S.view === "clients" ? "Rechercher un client…" : "Rechercher un cours, un code, un client…";
   $("#addBtn").textContent = S.view === "courses" ? "+ Nouveau cours" : S.view === "clients" ? "+ Nouveau client" : "+ Nouvelle session";
   $("#addBtn").classList.toggle("hidden", S.view === "settings" || S.view === "dashboard");
-  $("#leaveBtn").classList.toggle("hidden", adm);
+  $("#leaveBtn").classList.toggle("hidden", adm && S.view !== "avail");
+  $("#todayBtn").classList.toggle("hidden", !["planning", "calendar", "avail"].includes(S.view));
   $("#fab").classList.toggle("hidden", S.view === "settings");
   $("#filters").classList.toggle("hidden", adm); $("#stats").classList.toggle("hidden", adm);
   if (adm){ document.querySelectorAll("[data-badge]").forEach(b => { const n = toBill().length; b.textContent = n; b.classList.toggle("hidden", !n); });
-    return S.view === "dashboard" ? renderDashboard() : S.view === "courses" ? renderCourses() : S.view === "clients" ? renderClients() : renderSettings(); }
+    return S.view === "avail" ? renderAvail() : S.view === "dashboard" ? renderDashboard() : S.view === "courses" ? renderCourses() : S.view === "clients" ? renderClients() : renderSettings(); }
   renderFilters();
   const list = visible();
   renderStats(list);
@@ -1516,6 +1750,7 @@ function render(){
 async function loadAll(){
   const [rows, courses, trainers, clients, app, member] = await Promise.all([api.list(), api.courses(), api.trainers(), api.clients(), api.app(), api.me((S.user?.email || "").toLowerCase())]);
   S.member = member; S.billing = !!member?.billing; document.body.classList.toggle("nobill", !S.billing);
+  if (S.mine && member?.trainer_code) S.who = member.trainer_code;
   if (!S.billing && S.view === "billing") S.view = "planning";
   buildExtras(); loadSchoolOnline();
   S.rows = sortRows(rows.map(enrich)); S.courses = courses; S.trainers = trainers; S.clients = clients;
@@ -1537,10 +1772,13 @@ $("#q").addEventListener("input", e => { S.q = e.target.value.trim(); render(); 
 const addAction = () => S.view === "courses" ? editCourse(null) : S.view === "clients" ? editClient(null) : openEditor(null);
 $("#addBtn").addEventListener("click", addAction);
 $("#leaveBtn").addEventListener("click", () => openLeave(null));
+$("#todayBtn").addEventListener("click", goToday);
 $("#exportBtn").addEventListener("click", () => openExport());
+$("#slotBtn").addEventListener("click", () => openSlots());
 $("#fab").addEventListener("click", addAction);
 document.addEventListener("keydown", e => { if (e.key === "Escape"){ closeMenus(); document.querySelector(".overlay")?.remove(); } });
 
+applyPrefs();
 try { const c = JSON.parse(localStorage.getItem("app-settings") || "null"); if (c){ S.app = { ...S.app, ...c }; applyApp(); } } catch {}
 async function start(){
   if (window.__TEST_DB__){ // mode test local, sans serveur
