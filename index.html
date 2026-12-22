@@ -132,6 +132,31 @@ body.nobill .bill{display:none!important}
 .invtot{display:flex;flex-direction:column;align-items:flex-end;gap:3px;margin-top:10px}
 .invtot .ttc{font-size:16px}
 .warnbox{background:#fff4e5;color:#92400e;border-radius:8px;padding:8px 12px;font-size:13px}
+#printout{display:none}
+@page land{size:A4 landscape;margin:9mm}
+@media print{ body.exporting > *:not(#printout){display:none!important} body.exporting #printout{display:block;page:land} }
+#printout{font:10px/1.35 Inter,system-ui,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#printout .ph{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+#printout .ph img{width:26px;height:26px;border-radius:6px}
+#printout .ph h1{font-size:15px;margin:0}
+#printout .ph .meta{margin-left:auto;text-align:right;color:#555}
+#printout table{width:100%;border-collapse:collapse;table-layout:auto}
+#printout th{text-align:left;font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:#555;border-bottom:1.5px solid #333;padding:3px 5px}
+#printout td{padding:3px 5px;border-bottom:1px solid #e3e3e3;vertical-align:top}
+#printout tr{break-inside:avoid}
+#printout thead{display:table-header-group}
+#printout .pm td{background:var(--mc);color:#fff;font-weight:700;font-size:11px;padding:4px 6px}
+#printout .pw td{background:#f1f3f6;color:#555;font-size:9px;font-weight:600}
+#printout .num{text-align:right;white-space:nowrap}
+#printout td:first-child{white-space:nowrap}
+#printout .code{color:#777;font-size:9px;margin-left:4px}
+#printout .st{display:inline-block;padding:1px 6px;border-radius:8px;color:#fff;font-size:9px;font-weight:600;white-space:nowrap}
+#printout .plv td{background:#e6f6f4;color:#0f5f58}
+#printout .phol td{background:#fdecec;color:#b42318}
+#printout .pvac td{background:#fff7e6;color:#8a5a00}
+#printout .pann td{color:#999;text-decoration:line-through}
+#printout .nt{color:#555;font-style:italic;max-width:220px}
+#printout .pf{margin-top:6px;color:#777;font-size:9px}
 @media print{ body.printing > *:not(.overlay){display:none!important} body.printing .overlay{position:static;background:none} body.printing .drawer{box-shadow:none;width:100%;height:auto} body.printing .drawer > *:not(.invoice){display:none!important} body.printing .invt input{display:none} body.printing .invt tr.off{display:none} }
 .bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;height:200px;align-items:end;padding-top:6px}
 .barcol{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;cursor:default}
@@ -291,7 +316,9 @@ body.nobill .bill{display:none!important}
     <div class="navsep">Listes</div>
     <button class="nav" data-view="courses"><span class="ic">📚</span>Cours</button>
     <button class="nav" data-view="clients"><span class="ic">🏢</span>Clients</button>
+    <div class="navsep">Outils</div>
     <button class="nav" data-view="settings"><span class="ic">⚙</span>Paramètres</button>
+    <button class="nav" id="exportBtn" type="button"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg></span>Exporter</button>
     <div class="sp"></div>
     <div class="me" id="me"></div>
   </aside>
@@ -1235,7 +1262,7 @@ function renderSettings(){
   tb.append(body); p2.append(el("div", { class: "admin-wrap" }, tb));
   // Raccourcis (utile sur téléphone)
   const p3 = el("div", { class: "panel" }, el("h3", { text: "Listes" }), el("div", { class: "swatches" },
-    el("button", { class: "btn", text: "📊 Tableau de bord", onclick: () => go("dashboard") }), el("button", { class: "btn", text: "📚 Catalogue des cours", onclick: () => go("courses") }), el("button", { class: "btn", text: "🏢 Clients", onclick: () => go("clients") })));
+    el("button", { class: "btn", text: "📊 Tableau de bord", onclick: () => go("dashboard") }), el("button", { class: "btn", text: "📚 Catalogue des cours", onclick: () => go("courses") }), el("button", { class: "btn", text: "🏢 Clients", onclick: () => go("clients") }), el("button", { class: "btn", text: "⬇ Exporter le planning", onclick: () => openExport() })));
   box.append(pz, p1, p2, p3);
 }
 function editTrainer(t){
@@ -1253,6 +1280,128 @@ function editTrainer(t){
     if (!confirm(`Retirer ${t.code} de la liste ? Les sessions existantes ne changent pas.`)) return false;
     await api.del("trainers", "code", t.code); S.trainers = S.trainers.filter(x => x !== t); render(); return true;
   });
+}
+/* ---------- export du planning ---------- */
+function exportRows(o){
+  const from = new Date(o.from + "T00:00:00"), to = new Date(o.to + "T00:00:00");
+  let rows = [...S.rows.filter(r => !isImportedCal(r)), ...S.extra].filter(r => r._start <= to && r._end >= from);
+  rows = rows.filter(r => {
+    if (r.kind === "holiday") return o.hol && r._start.getDay() % 6;
+    if (r.kind === "vacation") return o.vac;
+    if (r.kind === "event") return isLeave(r) ? o.leaves && (!o.trainer || r.trainer === o.trainer) : o.hol;
+    if (o.trainer && r.trainer !== o.trainer) return false;
+    if (!o.cancelled && r.status === "Annulé") return false;
+    return true;
+  });
+  return sortRows(o.split ? rows.flatMap(splitWeeks).filter(r => r._start <= to && r._end >= from) : rows);
+}
+function openExport(){
+  const t = today0(); const end = new Date(t.getFullYear(), t.getMonth() + 4, 0);
+  const st = { from: iso(mondayOf(t)), to: iso(end), trainer: "", leaves: true, hol: true, vac: false, cancelled: false, notes: true, bill: false };
+  drawer("Exporter le planning", f => {
+    const d1 = field(f, "Du", el("input", { type: "date", name: "from", value: st.from }));
+    const d2 = field(f, "Au", el("input", { type: "date", name: "to", value: st.to }));
+    const quick = el("div", { class: "swatches full", style: "grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap" },
+      [["Ce mois", 0, 1], ["3 mois", 0, 3], ["6 mois", 0, 6], ["Année " + t.getFullYear(), "y", 0], ["Année " + (t.getFullYear() + 1), "y1", 0]].map(([lab, a, n]) =>
+        el("button", { type: "button", class: "btn", text: lab, onclick: () => {
+          let a1, b1;
+          if (a === "y" || a === "y1"){ const y = t.getFullYear() + (a === "y1" ? 1 : 0); a1 = new Date(y, 0, 1); b1 = new Date(y, 11, 31); }
+          else { a1 = new Date(t.getFullYear(), t.getMonth(), 1); b1 = new Date(t.getFullYear(), t.getMonth() + n, 0); }
+          d1.value = iso(a1); d2.value = iso(b1); } })));
+    f.append(quick);
+    const ts = el("select", { name: "trainer" }, el("option", { value: "", text: "Tous les intervenants" }), S.trainers.map(x => el("option", { value: x.code, text: `${x.code} · ${x.name || ""}` })));
+    field(f, "Intervenant", ts, true);
+    const cb = (name, label, on, cls) => el("label", { class: "full" + (cls ? " " + cls : ""), style: "flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink)" },
+      el("input", { type: "checkbox", name, checked: on || null, style: "width:auto" }), label);
+    f.append(cb("leaves", "Inclure les congés", st.leaves), cb("hol", "Inclure les jours fériés", st.hol),
+      cb("vac", "Inclure les vacances scolaires" + (zone() ? ` (zone ${zone()})` : " (aucune zone choisie)"), st.vac),
+      cb("cancelled", "Inclure les sessions annulées", st.cancelled), cb("notes", "Inclure les notes", st.notes),
+      S.billing ? cb("bill", "Inclure les tarifs et la facturation", st.bill) : null);
+    f.append(el("p", { class: "muted full", style: "grid-column:1/-1;margin:4px 0 0;font-size:12px", text: "PDF : choisis « Enregistrer au format PDF » dans la fenêtre d'impression. Le format paysage est réglé automatiquement." }));
+    const act = el("div", { class: "full", style: "grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;margin-top:6px" },
+      el("button", { type: "button", class: "btn", text: "📊 Excel (CSV)", onclick: () => doExport(f, "csv") }),
+      el("button", { type: "button", class: "btn primary", text: "📄 PDF paysage", onclick: () => doExport(f, "pdf") }));
+    f.append(act);
+    setTimeout(() => { const a = f.querySelector(".actions"); if (a) a.remove(); }, 0);
+  }, async () => false);
+}
+function exportOpts(f){
+  const fd = new FormData(f); const g = n => fd.get(n) === "on";
+  return { from: fd.get("from"), to: fd.get("to"), trainer: fd.get("trainer") || "", leaves: g("leaves"), hol: g("hol"), vac: g("vac"), cancelled: g("cancelled"), notes: g("notes"), bill: S.billing && g("bill") };
+}
+function doExport(f, kind){
+  const o = exportOpts(f);
+  if (!o.from || !o.to || o.to < o.from) return toast("Vérifie les dates");
+  if (kind === "csv") return exportCsv(o);
+  exportPdf(o);
+}
+const dmy = d => `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+function exportPdf(o){
+  const rows = exportRows({ ...o, split: true });
+  const old = document.getElementById("printout"); if (old) old.remove();
+  const cols = ["Dates", "Cours", "Jours", "Statut", "Intervenant", "Lieu", "Client", "PAX"];
+  if (o.bill) cols.push("Tarif/j", "Montant", "Facturé", "N° facture");
+  if (o.notes) cols.push("Notes");
+  const N = cols.length;
+  const tb = el("tbody"); let lm = null, lw = null;
+  for (const r of rows){
+    const mk = r._start.getFullYear() * 12 + r._start.getMonth();
+    if (mk !== lm){ lm = mk; lw = null; tb.append(el("tr", { class: "pm", style: `--mc:${MONTH_COLORS[r._start.getMonth()]}` }, el("td", { colspan: N, text: `${MONTHS[r._start.getMonth()]} ${r._start.getFullYear()}`.replace(/^./, c => c.toUpperCase()) }))); }
+    const mon = mondayOf(r._start).getTime();
+    if (mon !== lw){ lw = mon; const fri = new Date(mon); fri.setDate(fri.getDate() + 4); tb.append(el("tr", { class: "pw" }, el("td", { colspan: N, text: `Semaine ${isoWeek(r._start)} · ${fmtShort(new Date(mon))} – ${fmtShort(fri)}` }))); }
+    if (r.kind === "holiday"){ tb.append(el("tr", { class: "phol" }, el("td", { text: fmtDay(r._start) }), el("td", { colspan: N - 1, text: "Férié · " + r.title }))); continue; }
+    if (r.kind === "vacation"){ tb.append(el("tr", { class: "pvac" }, el("td", { text: whenText(r) }), el("td", { colspan: N - 1, text: `Vacances scolaires · ${r.title} · zone ${r.zone}` }))); continue; }
+    if (r.kind === "event"){ const lv = isLeave(r);
+      tb.append(el("tr", { class: lv ? "plv" : "" }, el("td", { text: whenText(r) }), el("td", { colspan: N - 1, text: lv ? `Congé · ${trainerName(r.trainer) || r.trainer || ""}${r.notes ? " · " + r.notes : ""}` : r.title }))); continue; }
+    const k = locKind(r.location);
+    const cells = [
+      el("td", { text: whenText(r) }),
+      el("td", {}, ...courseEl(r, "b").filter(Boolean)),
+      el("td", { class: "num", text: r.days ?? "" }),
+      el("td", {}, r.status ? el("span", { class: "st", style: `background:${ST_COLOR[r.status] || "#888"}`, text: r.status }) : el("span", { style: "color:#777", text: "Planifié" })),
+      el("td", { text: r.trainer ? `${r.trainer}${trainerName(r.trainer) ? " · " + trainerName(r.trainer) : ""}` : "—" }),
+      el("td", { text: k ? (k === "Présentiel" && r.address ? `Présentiel · ${r.address}` : k) : "" }),
+      el("td", { text: r.client === "HPE Formation" ? "HPE" : (r.client || "") }),
+      el("td", { class: "num", text: r.pax ?? "" })];
+    if (o.bill) cells.push(el("td", { class: "num", text: r.rate != null ? euro(r.rate) : "" }), el("td", { class: "num", text: r._amount ? euro(r._amount) : "" }),
+      el("td", { text: r.invoiced ? "Oui" : "" }), el("td", { text: r.invoice_no || "" }));
+    if (o.notes) cells.push(el("td", { class: "nt", text: r.notes || "" }));
+    tb.append(el("tr", { class: r.status === "Annulé" ? "pann" : "" }, ...cells));
+  }
+  const tr = o.trainer ? ` · ${o.trainer}${trainerName(o.trainer) ? " (" + trainerName(o.trainer) + ")" : ""}` : "";
+  const nSes = rows.filter(r => r.kind === "session" && !r._seg).length;
+  const box = el("div", { id: "printout" },
+    el("div", { class: "ph" }, el("img", { src: (S.app && S.app.logo) || "icon-192.png", alt: "" }), el("h1", { text: `${(S.app && S.app.name) || "Formations MYEL"} · Planning` }),
+      el("div", { class: "meta" }, el("div", { text: `Du ${dmy(new Date(o.from + "T00:00:00"))} au ${dmy(new Date(o.to + "T00:00:00"))}${tr}` }), el("div", { text: `${nSes} session${nSes > 1 ? "s" : ""}` }))),
+    el("table", {}, el("thead", {}, el("tr", {}, cols.map((h, i) => el("th", { class: (h === "Jours" || h === "PAX" || h === "Tarif/j" || h === "Montant") ? "num" : null, text: h })))), tb),
+    el("div", { class: "pf", text: `Édité le ${dmy(new Date())}` }));
+  if (!rows.length) return toast("Rien à exporter sur cette période");
+  document.body.append(box); document.body.classList.add("exporting");
+  const done = () => { document.body.classList.remove("exporting"); box.remove(); window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done);
+  setTimeout(() => { window.print(); setTimeout(done, 1500); }, 150);
+}
+function exportCsv(o){
+  const rows = exportRows({ ...o, split: false });
+  if (!rows.length) return toast("Rien à exporter sur cette période");
+  const head = ["Type", "Début", "Fin", "Cours", "Code", "Jours", "Statut", "Intervenant", "Nom intervenant", "Lieu", "Adresse", "Client", "PAX"];
+  if (o.bill) head.push("Tarif/j", "Montant", "Facturé", "N° facture");
+  if (o.notes) head.push("Notes");
+  const q = v => { const s2 = v == null ? "" : String(v); return /[;"\n\r]/.test(s2) ? `"${s2.replace(/"/g, '""')}"` : s2; };
+  const lines = [head.join(";")];
+  for (const r of rows){
+    const type = r.kind === "holiday" ? "Férié" : r.kind === "vacation" ? "Vacances scolaires" : r.kind === "event" ? (isLeave(r) ? "Congé" : "Événement") : "Session";
+    const cp = r.kind === "session" ? courseParts(r) : { name: r.kind === "vacation" ? `${r.title} (zone ${r.zone})` : r.title, code: "" };
+    const line = [type, dmy(r._start), dmy(r._end), cp.name, cp.code || "", r.days ?? "", r.kind === "session" ? (r.status || "Planifié") : "", r.trainer || "", trainerName(r.trainer) || "",
+      r.kind === "session" ? (locKind(r.location) || "") : "", r.address || "", r.client || "", r.pax ?? ""];
+    if (o.bill) line.push(r.rate != null ? String(r.rate).replace(".", ",") : "", r._amount ? String(r._amount).replace(".", ",") : "", r.invoiced ? "Oui" : "", r.invoice_no || "");
+    if (o.notes) line.push(r.notes || "");
+    lines.push(line.map(q).join(";"));
+  }
+  const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = el("a", { href: URL.createObjectURL(blob), download: `Planning ${o.from} au ${o.to}${o.trainer ? " " + o.trainer : ""}.csv` });
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast("Fichier Excel téléchargé");
 }
 function go(view){ S.view = view; render(); $("#content").scrollTop = 0; }
 
@@ -1307,6 +1456,7 @@ $("#q").addEventListener("input", e => { S.q = e.target.value.trim(); render(); 
 const addAction = () => S.view === "courses" ? editCourse(null) : S.view === "clients" ? editClient(null) : openEditor(null);
 $("#addBtn").addEventListener("click", addAction);
 $("#leaveBtn").addEventListener("click", () => openLeave(null));
+$("#exportBtn").addEventListener("click", () => openExport());
 $("#fab").addEventListener("click", addAction);
 document.addEventListener("keydown", e => { if (e.key === "Escape"){ closeMenus(); document.querySelector(".overlay")?.remove(); } });
 
