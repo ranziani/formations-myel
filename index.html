@@ -53,6 +53,8 @@ body.compact .group{margin-bottom:10px}
 .slots .slot .when{min-width:220px;font-weight:600}
 .slots .slot .who{margin-right:2px}
 .group.closed .addrow{display:none}
+body.ro #addBtn,body.ro #leaveBtn,body.ro #fab,body.ro .addrow,body.ro .ibtn,body.ro .edit-only{display:none!important}
+.rolebadge{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--hover);color:var(--muted);margin-left:6px}
 .day.over{outline:2px dashed var(--brand);outline-offset:-2px}
 .ev2[draggable=true]{cursor:grab}
 
@@ -556,12 +558,16 @@ const api = {
       for (let i = 0; i < gone.length; i += 100){ const { error } = await sb.from(t).delete().in(key, gone.slice(i, i + 100)); if (error) throw error; } return gone.length; }
     return 0;
   },
+  async members(){ const { data, error } = await sb.from("members").select("email,name,trainer_code,role").order("name"); if (error) throw error; return data || []; },
+  async saveMember(row, isNew){ const q = isNew ? sb.from("members").insert(row) : sb.from("members").update({ name: row.name, trainer_code: row.trainer_code, role: row.role }).eq("email", row.email); const { error } = await q; if (error) throw error; },
+  async deleteMember(email){ const { error } = await sb.from("members").delete().eq("email", email); if (error) throw error; },
   async listBackups(){ const { data, error } = await sb.rpc("list_backups"); if (error) throw error; return data || []; },
   async getBackup(id){ const { data, error } = await sb.rpc("get_backup", { backup_id: id }); if (error) throw error; return data; },
   async log(id){ const { data } = await sb.from("session_log").select("at,by_email,action,before,after").eq("session_id", id).order("at", { ascending: false }).limit(15); return data || []; },
 };
 
 async function save(id, patch, quiet){
+  if (S.ro){ toast("Ton accès est en lecture seule"); return; }
   try {
     const row = await api.update(id, patch);
     upsertLocal(row); render(); if (!quiet) toast("Enregistré");
@@ -651,6 +657,7 @@ function pill(r){
 }
 function statusMenu(anchor, r){
   closeMenus();
+  if (S.ro) return;
   const m = el("div", { class: "menu" });
   [...STATUSES, null].forEach(s => m.append(el("button", { class: "pill", style: `background:${ST_COLOR[s] || "var(--s-none)"}`, text: s || "Sans statut",
     onclick: () => { closeMenus(); save(r.id, { status: s }); } })));
@@ -666,7 +673,7 @@ function toggle(r){
     onclick: e => { e.stopPropagation(); save(r.id, { invoiced: !r.invoiced }); } });
 }
 function paxInput(r){
-  return el("input", { class: "inl", type: "number", min: "0", inputmode: "numeric", value: r.pax ?? "",
+  return el("input", { class: "inl", type: "number", min: "0", inputmode: "numeric", value: r.pax ?? "", disabled: S.ro || null,
     onclick: e => e.stopPropagation(),
     onchange: e => { const v = e.target.value === "" ? null : Math.max(0, parseInt(e.target.value, 10)); save(r.id, { pax: v }); } });
 }
@@ -807,7 +814,7 @@ function renderCalendar(list){
     cell.addEventListener("drop", e => { e.preventDefault(); cell.classList.remove("over"); calDrop(e, d); });
     rows.filter(r => d >= r._start && d <= r._end && !isWe).forEach(r => {
       const lv = isLeave(r);
-      const canDrag = r.kind === "session";
+      const canDrag = r.kind === "session" && !S.ro;
       cell.append(el("button", { class: "ev2", draggable: canDrag ? "true" : null,
         ondragstart: canDrag ? (e => { e.dataTransfer.setData("text/plain", JSON.stringify({ id: r.id, grab: iso(d) })); e.dataTransfer.effectAllowed = "move"; }) : null, style: `background:${lv ? "#14b8a6" : r.kind === "event" ? "var(--muted)" : (ST_COLOR[r.status] || "var(--s-none)")}`,
         title: lv ? `Congés · ${trainerName(r.trainer) || r.trainer || r.title}` : courseText(r) + (r.trainer ? " · " + (trainerName(r.trainer) || r.trainer) : ""),
@@ -963,6 +970,7 @@ function openEditor(r, defaultDate, asNew){
     dr.append(lg, histEl(v.id));
   }
   ov.append(dr); document.body.append(ov); upd();
+  if (S.ro) makeReadOnly(dr);
   setTimeout(() => (isNew && !r ? courseSel : null)?.focus(), 50);
 }
 
@@ -1234,6 +1242,11 @@ function renderDashboard(){
 
 /* ---------- listes : cours, clients, paramètres ---------- */
 const ADMIN = ["courses", "clients", "settings"];
+function makeReadOnly(root){
+  root.querySelectorAll("input,select,textarea").forEach(x => x.disabled = true);
+  root.querySelectorAll(".actions button").forEach(b => { if (b.type === "submit" || b.classList.contains("danger") || /Dupliquer/.test(b.textContent)) b.remove(); else if (b.textContent === "Annuler") b.textContent = "Fermer"; });
+  const h = root.querySelector("h3"); if (h && h.firstChild && h.firstChild.nodeType === 3 && /Modifier/.test(h.firstChild.textContent)) h.firstChild.textContent = "Détails";
+}
 function drawer(titleText, buildForm, onSave, onDelete){
   const ov = el("div", { class: "overlay", onclick: e => { if (e.target === ov) ov.remove(); } });
   const f = el("form", { class: "f" });
@@ -1244,8 +1257,10 @@ function drawer(titleText, buildForm, onSave, onDelete){
     el("button", { type: "button", class: "btn", text: "Annuler", onclick: () => ov.remove() }),
     el("button", { type: "submit", class: "btn primary", text: "Enregistrer" })));
   f.addEventListener("submit", async e => { e.preventDefault(); try { if (await onSave(new FormData(f), f) !== false){ ov.remove(); render(); toast("Enregistré"); } } catch (err) { toast("Erreur : " + (err.message || err)); } });
-  ov.append(el("div", { class: "drawer" }, el("h3", {}, titleText, el("button", { type: "button", text: "×", onclick: () => ov.remove() })), f));
+  const dw = el("div", { class: "drawer" }, el("h3", {}, titleText, el("button", { type: "button", text: "×", onclick: () => ov.remove() })), f);
+  ov.append(dw);
   document.body.append(ov);
+  if (S.ro && !f.querySelector('[name="from"]')) makeReadOnly(dw);
   setTimeout(() => f.querySelector("input")?.focus(), 50);
 }
 const field = (f, label, input, full) => { f.append(el("label", { class: full ? "full" : null }, label, input)); return input; };
@@ -1359,7 +1374,7 @@ function renderSettings(){
         el("option", { value: "", text: "Normal" }), el("option", { value: "compact", text: "Compact (plus de lignes à l'écran)" })); t.value = prefs.compact ? "compact" : ""; return t; })())),
     el("p", { class: "muted", style: "font-size:12.5px;margin:10px 0 0", text: "Ce choix ne concerne que ton compte. Les jours fériés s'affichent toujours, et un ⚠ signale une session prévue un jour férié ou pendant le congé de son intervenant." }));
   // Intervenants
-  const p2 = el("div", { class: "panel" }, el("h3", {}, "Intervenants ", el("button", { class: "btn", style: "float:right;padding:5px 10px", text: "+ Ajouter", onclick: () => editTrainer(null) })));
+  const p2 = el("div", { class: "panel" }, el("h3", {}, "Intervenants ", el("button", { class: "btn edit-only", style: "float:right;padding:5px 10px", text: "+ Ajouter", onclick: () => editTrainer(null) })));
   const cnt = {}; S.rows.forEach(r => { if (r.trainer) cnt[r.trainer] = (cnt[r.trainer] || 0) + 1; });
   const tb = el("table", { class: "tbl admin", style: "border-left-width:1px" });
   tb.append(el("thead", {}, el("tr", {}, ["Code", "Nom complet (affiché au survol)", "Sessions", ""].map((h, i) => el("th", { class: i === 2 ? "num" : null, text: h })))));
@@ -1376,7 +1391,7 @@ function renderSettings(){
       el("button", { class: "btn", text: "⬇ Télécharger une sauvegarde", onclick: downloadBackup }),
       el("button", { class: "btn", text: "⬆ Restaurer depuis un fichier…", onclick: pickRestore })),
     autoBackupsEl()) : null;
-  box.append(...[pz, p1, p2, p3, p4].filter(Boolean));
+  box.append(...[pz, S.ro ? null : p1, p2, S.billing ? usersPanel() : null, p3, p4].filter(Boolean));
 }
 function editTrainer(t){
   const isNew = !t;
@@ -1392,6 +1407,45 @@ function editTrainer(t){
   }, isNew ? null : async () => {
     if (!confirm(`Retirer ${t.code} de la liste ? Les sessions existantes ne changent pas.`)) return false;
     await api.del("trainers", "code", t.code); S.trainers = S.trainers.filter(x => x !== t); render(); return true;
+  });
+}
+/* ---------- utilisateurs et droits ---------- */
+const ROLES = { admin: "Super utilisateur", editor: "Accès complet sans facturation", reader: "Lecture seule" };
+function usersPanel(){
+  const p = el("div", { class: "panel" }, el("h3", {}, "Utilisateurs et droits ", el("button", { class: "btn", style: "float:right;padding:5px 10px", text: "+ Ajouter", onclick: () => editMember(null) })));
+  const tb = el("table", { class: "tbl admin", style: "border-left-width:1px" });
+  tb.append(el("thead", {}, el("tr", {}, ["Utilisateur", "Adresse mail", "Intervenant", "Droits", ""].map(h => el("th", { text: h })))));
+  const body = el("tbody", {}, el("tr", {}, el("td", { colspan: 5, class: "muted", text: "Chargement…" }))); tb.append(body);
+  api.members().then(list => {
+    body.replaceChildren(...list.map(m => el("tr", { class: "row", onclick: () => editMember(m) },
+      el("td", {}, el("b", { text: m.name || "—" }), (m.email || "").toLowerCase() === (S.user?.email || "").toLowerCase() ? el("span", { class: "rolebadge", text: "toi" }) : null),
+      el("td", { class: "muted", text: m.email }), el("td", {}, m.trainer_code ? trainerEl(m.trainer_code) : ""),
+      el("td", { text: ROLES[m.role] || m.role }), el("td", { class: "act" }, el("button", { class: "ibtn", title: "Modifier", text: "✎" })))));
+  }).catch(e => body.replaceChildren(el("tr", {}, el("td", { colspan: 5, text: "Erreur : " + (e.message || e) }))));
+  p.append(tb, el("p", { class: "muted", style: "font-size:12.5px;margin:10px 0 0", text: "Super utilisateur : tout, y compris la facturation et les utilisateurs. Accès complet : modifie le planning, les cours et les clients, sans voir ni changer la facturation. Lecture seule : consulte et exporte, sans rien modifier. Une personne ajoutée ici se connecte avec son adresse mail (lien reçu par mail)." }));
+  return p;
+}
+function editMember(m){
+  const isNew = !m; const v = m || { email: "", name: "", trainer_code: "", role: "reader" };
+  drawer(isNew ? "Ajouter un utilisateur" : "Modifier l'utilisateur", f => {
+    field(f, "Adresse mail", el("input", { name: "email", type: "email", required: true, value: v.email, readonly: isNew ? null : true }), true);
+    field(f, "Nom", el("input", { name: "name", value: v.name || "", placeholder: "Prénom Nom" }), true);
+    const tc = el("select", { name: "trainer_code" }, el("option", { value: "", text: "— Aucun —" }), S.trainers.map(t => el("option", { value: t.code, text: `${t.code} · ${t.name || ""}` }))); tc.value = v.trainer_code || "";
+    field(f, "Intervenant (pour « Mes sessions » et ses congés)", tc, true);
+    const rs = el("select", { name: "role" }, Object.entries(ROLES).map(([k, t]) => el("option", { value: k, text: t }))); rs.value = v.role || "reader";
+    field(f, "Droits", rs, true);
+  }, async fd => {
+    const email = (fd.get("email") || "").toString().trim().toLowerCase();
+    if (!email) { toast("Adresse mail obligatoire"); return false; }
+    const row = { email, name: (fd.get("name") || "").toString().trim() || null, trainer_code: fd.get("trainer_code") || null, role: fd.get("role") };
+    const self = email === (S.user?.email || "").toLowerCase();
+    if (self && row.role !== "admin" && !confirm("Tu vas retirer tes propres droits de super utilisateur. Continuer ?")) return false;
+    await api.saveMember(row, isNew);
+    if (self){ await loadAll(); }
+  }, isNew ? null : async () => {
+    if ((v.email || "").toLowerCase() === (S.user?.email || "").toLowerCase()){ toast("Tu ne peux pas supprimer ton propre accès"); return false; }
+    if (!confirm(`Retirer l'accès de ${v.name || v.email} ?`)) return false;
+    try { await api.deleteMember(v.email); render(); toast("Accès retiré"); return true; } catch (e) { toast("Erreur : " + (e.message || e)); return false; }
   });
 }
 /* ---------- sauvegarde / restauration ---------- */
@@ -1518,6 +1572,7 @@ function renderAvail(){
         wk.append(el("button", { class: cls, style, title: tip, onclick: () => {
           if (hn) return;
           if (b) return openEditor(b.r);
+          if (S.ro) return;
           openEditor({ kind: "session", title: "", code: "", start_date: iso(d), days: 1, client: "HPE Formation", status: null, trainer: code, location: "Distanciel", address: "", pax: null, rate_override: null, invoiced: false, invoice_no: "", quote_ref: "", managed_by: "", notes: "" }, null, true);
         } }));
       }
@@ -1577,7 +1632,7 @@ function openSlots(){
         el("span", { class: "when", text: s.end > s.start ? `${fmtDay(s.start)} → ${fmtDay(s.end)}` : fmtDay(s.start) }),
         el("span", { class: "muted", text: `S${isoWeek(s.start)}` }),
         el("span", { style: "flex:1;display:flex;gap:4px;flex-wrap:wrap" }, ...s.free.map(c => trainerEl(c))),
-        el("button", { class: "btn", text: "Créer", title: "Créer une session sur ce créneau", onclick: () => { ov.remove();
+        S.ro ? null : el("button", { class: "btn", text: "Créer", title: "Créer une session sur ce créneau", onclick: () => { ov.remove();
           openEditor({ kind: "session", title: "", code: "", start_date: iso(s.start), days: o.days, client: "HPE Formation", status: "Option", trainer: s.free.length === 1 ? s.free[0] : (o.trainer || ""), location: "Distanciel", address: "", pax: null, rate_override: null, invoiced: false, invoice_no: "", quote_ref: "", managed_by: "", notes: "" }, null, true); } }))));
   };
   [ts, nd, d1, d2, sw].forEach(x => x.addEventListener("change", run));
@@ -1749,12 +1804,14 @@ function render(){
 /* ---------- démarrage ---------- */
 async function loadAll(){
   const [rows, courses, trainers, clients, app, member] = await Promise.all([api.list(), api.courses(), api.trainers(), api.clients(), api.app(), api.me((S.user?.email || "").toLowerCase())]);
-  S.member = member; S.billing = !!member?.billing; document.body.classList.toggle("nobill", !S.billing);
+  S.member = member; S.role = member?.role || (member?.billing ? "admin" : "reader"); S.billing = S.role === "admin"; S.ro = S.role === "reader";
+  document.body.classList.toggle("nobill", !S.billing); document.body.classList.toggle("ro", S.ro);
   if (S.mine && member?.trainer_code) S.who = member.trainer_code;
   if (!S.billing && S.view === "billing") S.view = "planning";
   buildExtras(); loadSchoolOnline();
   S.rows = sortRows(rows.map(enrich)); S.courses = courses; S.trainers = trainers; S.clients = clients;
   if (app){ S.app = { ...S.app, ...app }; applyApp(); }
+  const meBox = $("#me"); if (meBox && meBox.firstChild && S.role){ meBox.firstChild.replaceChildren(S.user?.email || "", el("div", { class: "rolebadge", style: "margin:2px 0 0", text: ROLES[S.role] || S.role })); }
   periodOptions(); render();
 }
 function showApp(){
@@ -1789,6 +1846,8 @@ async function start(){
       create: async row => { const r = { ...row, id: crypto.randomUUID(), rate: null }; db.sessions.push(r); return testRate(r); },
       update: async (id, p) => { const r = db.sessions.find(x => x.id === id); Object.assign(r, p); return testRate({ ...r }); },
       remove: async id => { db.sessions = db.sessions.filter(x => x.id !== id); }, log: async () => [],
+      members: async () => db.members || [{ email: "test@myel.com", name: "Romain Anziani", trainer_code: "RAN", role: "admin" }, { email: "priviere@myel.com", name: "Pascal Rivière", trainer_code: "PRI", role: "editor" }],
+      saveMember: async () => {}, deleteMember: async () => {},
       listBackups: async () => [{ id: 1, taken_at: new Date().toISOString(), sessions: db.sessions.length }], getBackup: async () => ({ app: "formations-myel", version: 1, exported_at: new Date().toISOString(), tables: { sessions: db.sessions, courses: db.courses, clients: db.clients || [], trainers: db.trainers, settings: [] } }),
       dumpTable: async t => (t === "settings" ? [{ key: "app", value: db.app || {} }] : db[t] || []).map(r => ({ ...r })),
       restoreTable: async (t, k, rows, rep) => { if (t === "settings") return 0; const m = new Map((db[t] || []).map(r => [r[k], r])); rows.forEach(r => m.set(r[k], { ...m.get(r[k]), ...r })); let g = 0; if (rep){ const keep = new Set(rows.map(r => r[k])); for (const key of [...m.keys()]) if (!keep.has(key)){ m.delete(key); g++; } } db[t] = [...m.values()]; return g; }
