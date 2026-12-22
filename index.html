@@ -966,7 +966,7 @@ function openEditor(r, defaultDate, asNew){
 
   dr.append(el("h3", {}, isNew ? (r && r._copy ? "Copie de session" : "Nouvelle session") : "Modifier", el("button", { type: "button", "aria-label": "Fermer", text: "×", onclick: () => ov.remove() })), f);
   if (!isNew){
-    const lg = el("div", { class: "log", text: v.updated_at ? `Dernière modification : ${new Date(v.updated_at).toLocaleString("fr-FR")} par ${v.updated_by || "?"}` : "" });
+    const lg = el("div", { class: "log", text: v.updated_at ? `Dernière modification : ${new Date(v.updated_at).toLocaleString("fr-FR")} par ${whoName(v.updated_by)}` : "" });
     dr.append(lg, histEl(v.id));
   }
   ov.append(dr); document.body.append(ov); upd();
@@ -975,6 +975,11 @@ function openEditor(r, defaultDate, asNew){
 }
 
 /* ---------- historique d'une session ---------- */
+function whoName(x){
+  if (!x || /^(claude|auto|postgres|service_role)$/i.test(x)) return "Synchro automatique";
+  const m = (S.members || []).find(m => (m.email || "").toLowerCase() === x.toLowerCase());
+  return m && m.name ? m.name : x.replace(/@.*/, "");
+}
 const HIST_FIELDS = { status: "Statut", trainer: "Intervenant", start_date: "Date", days: "Jours", pax: "PAX", location: "Lieu", address: "Adresse", client: "Client", title: "Intitulé", code: "Code",
   notes: "Notes", invoiced: "Facturé", invoice_no: "N° facture", rate_override: "Tarif", quote_ref: "Bon de commande" };
 const BILL_FIELDS = new Set(["invoiced", "invoice_no", "rate_override", "quote_ref"]);
@@ -983,7 +988,7 @@ function histEl(id){
   const box = el("div", { class: "hist" }, el("h4", { text: "Historique" }), el("div", { class: "muted", text: "Chargement…" }));
   api.log(id).then(list => {
     const items = list.map(h => {
-      const who = (h.by_email || "?").replace(/@.*/, "");
+      const who = whoName(h.by_email);
       const when = new Date(h.at).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" });
       let what = h.action === "INSERT" ? "création" : h.action === "DELETE" ? "suppression" : "";
       if (h.action === "UPDATE" && h.before && h.after){
@@ -1804,6 +1809,7 @@ function render(){
 /* ---------- démarrage ---------- */
 async function loadAll(){
   const [rows, courses, trainers, clients, app, member] = await Promise.all([api.list(), api.courses(), api.trainers(), api.clients(), api.app(), api.me((S.user?.email || "").toLowerCase())]);
+  api.members().then(l => { S.members = l; }).catch(() => {});
   S.member = member; S.role = member?.role || (member?.billing ? "admin" : "reader"); S.billing = S.role === "admin"; S.ro = S.role === "reader";
   document.body.classList.toggle("nobill", !S.billing); document.body.classList.toggle("ro", S.ro);
   if (S.mine && member?.trainer_code) S.who = member.trainer_code;
